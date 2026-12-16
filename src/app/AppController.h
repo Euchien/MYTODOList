@@ -1,0 +1,103 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QVariantList>
+
+#include "api/TodoTypes.h"
+
+class TaskStore;
+class ReminderService;
+class WindowController;
+class TrayController;
+class PluginManager;
+
+// 应用门面（QML 上下文属性名仍为 Backend）：
+// 对外暴露稳定的属性/方法/信号，内部通过装配 core/platform 模块实现，低耦合。
+class AppController : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool darkMode READ darkMode NOTIFY darkModeChanged)
+    Q_PROPERTY(QString uiFont READ uiFont CONSTANT)
+    Q_PROPERTY(QString iconFont READ iconFont CONSTANT)
+    Q_PROPERTY(int pinMode READ pinMode NOTIFY pinModeChanged)
+    Q_PROPERTY(bool locked READ locked NOTIFY lockedChanged)
+    Q_PROPERTY(bool glass READ glass NOTIFY glassChanged)
+    Q_PROPERTY(QString sortMode READ sortMode NOTIFY sortModeChanged)
+    Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
+
+public:
+    explicit AppController(const QString &projectDir, QObject *parent = nullptr);
+    ~AppController() override = default;
+
+    bool darkMode() const;
+    QString uiFont() const { return m_uiFont; }
+    QString iconFont() const { return m_iconFont; }
+    int pinMode() const;
+    bool locked() const;
+    bool glass() const;
+    QString sortMode() const { return m_sortMode; }
+    bool trayAvailable() const;
+
+    // --- 任务 ---
+    Q_INVOKABLE QVariantList tasks() const;
+    Q_INVOKABLE int addTask(const QString &title);
+    Q_INVOKABLE int addTaskWithSchedule(const QString &title, qint64 dueAt, qint64 remindAt);
+    Q_INVOKABLE bool setTaskDone(int id, bool done);
+    Q_INVOKABLE bool updateTaskTitle(int id, const QString &title);
+    Q_INVOKABLE bool updateTaskSchedule(int id, qint64 dueAt, qint64 remindAt);
+    Q_INVOKABLE bool removeTask(int id);
+    Q_INVOKABLE bool clearCompleted();
+    Q_INVOKABLE bool reorderTasks(const QVariantList &ids);
+    Q_INVOKABLE bool setManualOrder(const QVariantList &ids);
+    Q_INVOKABLE void setSortMode(const QString &mode);
+
+    // --- 日期/时间（转给 TimeParser）---
+    Q_INVOKABLE qint64 parseDateInput(const QString &text) const;
+    Q_INVOKABLE qint64 parseDateTimeInput(const QString &text) const;
+    Q_INVOKABLE QString formatDue(qint64 dueAt) const;
+    Q_INVOKABLE QString formatReminder(qint64 remindAt) const;
+    Q_INVOKABLE QString toDateInput(qint64 dueAt) const;
+    Q_INVOKABLE QString toDateTimeInput(qint64 remindAt) const;
+    Q_INVOKABLE void snoozeReminder(int id, int minutes);
+
+    // --- 窗口 / 托盘 ---
+    Q_INVOKABLE void attachWindow(QObject *window);
+    Q_INVOKABLE bool startMove(QObject *window);
+    Q_INVOKABLE bool startResize(QObject *window, int edges);
+    Q_INVOKABLE void setPinMode(int mode);
+    Q_INVOKABLE void setLocked(bool locked);
+    Q_INVOKABLE void bringToFront(QObject *window);
+    Q_INVOKABLE bool handleCloseRequest(QObject *window);
+    Q_INVOKABLE void quitApp();
+    Q_INVOKABLE void toggleWindow();
+    Q_INVOKABLE void showWindow();
+
+signals:
+    void darkModeChanged();
+    void pinModeChanged();
+    void lockedChanged();
+    void glassChanged();
+    void sortModeChanged();
+    void tasksChanged();
+
+    // 对外扩展信号（QML / 外部 C++ 可连接）
+    void taskAdded(const TodoTask &task);
+    void taskUpdated(const TodoTask &task);
+    void taskCompleted(const TodoTask &task);
+    void taskRemoved(int id);
+    void reminderTriggered(int id, const QString &title, qint64 dueAt, qint64 remindAt);
+
+private:
+    QString settingsPath() const { return m_projectDir + QStringLiteral("/settings.ini"); }
+
+    QString m_projectDir;
+    TaskStore *m_store = nullptr;
+    ReminderService *m_reminders = nullptr;
+    WindowController *m_window = nullptr;
+    TrayController *m_tray = nullptr;
+    PluginManager *m_plugins = nullptr;
+    QString m_uiFont;
+    QString m_iconFont;
+    QString m_sortMode = QStringLiteral("auto");
+};

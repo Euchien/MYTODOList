@@ -1,0 +1,316 @@
+#include "AppController.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDebug>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QSettings>
+#include <QStyleHints>
+#include <QWindow>
+
+#include "core/ReminderService.h"
+#include "core/TaskStore.h"
+#include "core/TimeParser.h"
+#include "platform/TrayController.h"
+#include "platform/WindowController.h"
+#include "app/PluginManager.h"
+
+namespace {
+
+QString pickFont(const QStringList &candidates)
+{
+    const QStringList families = QFontDatabase::families();
+    for (const QString &name : candidates) {
+        for (const QString &f : families) {
+            if (f.compare(name, Qt::CaseInsensitive) == 0)
+                return f;
+        }
+    }
+    return candidates.constLast();
+}
+
+QList<int> toIntList(const QVariantList &ids)
+{
+    QList<int> out;
+    out.reserve(ids.size());
+    for (const QVariant &v : ids)
+        out << v.toInt();
+    return out;
+}
+
+} // namespace
+
+AppController::AppController(const QString &projectDir, QObject *parent)
+    : QObject(parent)
+    , m_projectDir(projectDir)
+{
+    qRegisterMetaType<TodoTask>("TodoTask");
+
+    m_uiFont = pickFont({"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI"});
+    m_iconFont = pickFont({"Segoe Fluent Icons", "Segoe MDL2 Assets"});
+
+    QSettings s(settingsPath(), QSettings::IniFormat);
+    m_sortMode = s.value(QStringLiteral("ui/sortMode"), QStringLiteral("auto")).toString();
+    if (m_sortMode != QLatin1String("manual"))
+        m_sortMode = QStringLiteral("auto");
+
+    m_store = new TaskStore(projectDir + QStringLiteral("/todo.db"), this);
+    m_window = new WindowController(settingsPath(), this);
+    m_reminders = new ReminderService(m_store, this);
+    m_tray = new TrayController(this);
+    m_plugins = new PluginManager(this);
+    m_plugins->loadFromDirectory(QCoreApplication::applicationDirPath() + QStringLiteral("/plugins"));
+
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
+            this, [this](Qt::ColorScheme) { emit darkModeChanged(); });
+
+    connect(m_window, &WindowController::pinModeChanged, this, [this]() {
+        emit pinModeChanged();
+        m_plugins->notifyPinModeChanged(m_window->pinMode());
+    });
+    connect(m_window, &WindowController::lockedChanged, this, [this]() {
+        emit lockedChanged();
+        m_plugins->notifyLockedChanged(m_window->locked());
+    });
+    connect(m_window, &WindowController::glassChanged, this, &AppController::glassChanged);
+
+    connect(m_reminders, &ReminderService::reminderTriggered, this,
+            [this](int id, const QString &title, qint64 dueAt, qint64 remindAt) {
+                const TodoTask t = m_store->taskById(id);
+                if (t.id > 0)
+                    m_plugins->notifyReminderDue(t);
+                emit reminderTriggered(id, title, dueAt, remindAt);
+            });
+
+    connect(m_tray, &TrayController::toggleRequested, this, &AppController::toggleWindow);
+    connect(m_tray, &TrayController::quitRequested, this, &AppController::quitApp);
+
+    m_reminders->start();
+}
+
+bool AppController::darkMode() const
+{
+    const QByteArray forced = qgetenv("TODO_WIDGET_DARK");
+    if (!forced.isEmpty())
+        return forced == "1";
+    return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+}
+
+int AppController::pinMode() const { return m_window->pinMode(); }
+bool AppController::locked() const { return m_window->locked(); }
+bool AppController::glass() const { return m_window->glass(); }
+bool AppController::trayAvailable() const { return m_tray && m_tray->isAvailable(); }
+
+QVariantList AppController::tasks() const
+{
+    return m_store->tasks(m_sortMode);
+}
+
+int AppController::addTask(const QString &title)
+{
+    return addTaskWithSchedule(title, 0, 0);
+}
+
+int AppController::addTaskWithSchedule(const QString &title, qint64 dueAt, qint64 remindAt)
+{
+    const int id = m_store->addTask(title, dueAt, remindAt);
+    if (id > 0) {
+        const TodoTask t = m_store->taskById(id);
+        m_plugins->notifyTaskAdded(t);
+        emit taskAdded(t);
+        emit tasksChanged();
+    }
+    return id;
+}
+
+bool AppController::setTaskDone(int id, bool done)
+{
+    const bool ok = m_store->setTaskDone(id, done);
+    if (ok) {
+        const TodoTask t = m_store->taskById(id);
+        if (done) {
+            m_plugins->notifyTaskCompleted(t);
+            emit taskCompleted(t);
+        } else {
+            m_plugins->notifyTaskUpdated(t);
+            emit taskUpdated(t);
+        }
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::updateTaskTitle(int id, const QString &title)
+{
+    const bool ok = m_store->updateTitle(id, title);
+    if (ok) {
+        const TodoTask t = m_store->taskById(id);
+        m_plugins->notifyTaskUpdated(t);
+        emit taskUpdated(t);
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::updateTaskSchedule(int id, qint64 dueAt, qint64 remindAt)
+{
+    const bool ok = m_store->updateSchedule(id, dueAt, remindAt);
+    if (ok) {
+        const TodoTask t = m_store->taskById(id);
+        m_plugins->notifyTaskUpdated(t);
+        emit taskUpdated(t);
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::removeTask(int id)
+{
+    const bool ok = m_store->removeTask(id);
+    if (ok) {
+        m_plugins->notifyTaskRemoved(id);
+        emit taskRemoved(id);
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::clearCompleted()
+{
+    const QVariantList all = m_store->tasks(QStringLiteral("auto"));
+    QList<int> completed;
+    for (const QVariant &v : all) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("done")).toBool())
+            completed << m.value(QStringLiteral("id")).toInt();
+    }
+    const bool ok = m_store->clearCompleted();
+    if (ok) {
+        for (int id : completed) {
+            m_plugins->notifyTaskRemoved(id);
+            emit taskRemoved(id);
+        }
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::reorderTasks(const QVariantList &ids)
+{
+    const bool ok = m_store->reorderTasks(toIntList(ids));
+    if (ok)
+        emit tasksChanged();
+    return ok;
+}
+
+bool AppController::setManualOrder(const QVariantList &ids)
+{
+    const bool ok = m_store->reorderTasks(toIntList(ids));
+    if (!ok)
+        return false;
+    if (m_sortMode != QLatin1String("manual")) {
+        m_sortMode = QStringLiteral("manual");
+        QSettings s(settingsPath(), QSettings::IniFormat);
+        s.setValue(QStringLiteral("ui/sortMode"), m_sortMode);
+        emit sortModeChanged();
+    }
+    emit tasksChanged();
+    return true;
+}
+
+void AppController::setSortMode(const QString &mode)
+{
+    const QString norm = (mode == QLatin1String("manual")) ? QStringLiteral("manual")
+                                                            : QStringLiteral("auto");
+    if (norm == m_sortMode)
+        return;
+    m_sortMode = norm;
+    QSettings s(settingsPath(), QSettings::IniFormat);
+    s.setValue(QStringLiteral("ui/sortMode"), m_sortMode);
+    emit sortModeChanged();
+    emit tasksChanged();
+}
+
+qint64 AppController::parseDateInput(const QString &text) const
+{
+    return TimeParser::parseDate(text);
+}
+
+qint64 AppController::parseDateTimeInput(const QString &text) const
+{
+    return TimeParser::parseDateTime(text);
+}
+
+QString AppController::formatDue(qint64 dueAt) const { return TimeParser::formatDue(dueAt); }
+QString AppController::formatReminder(qint64 remindAt) const { return TimeParser::formatReminder(remindAt); }
+QString AppController::toDateInput(qint64 dueAt) const { return TimeParser::toDateInput(dueAt); }
+QString AppController::toDateTimeInput(qint64 remindAt) const { return TimeParser::toDateTimeInput(remindAt); }
+
+void AppController::snoozeReminder(int id, int minutes)
+{
+    m_store->snoozeReminder(id, minutes);
+}
+
+void AppController::attachWindow(QObject *window)
+{
+    m_window->attachWindow(window);
+}
+
+bool AppController::startMove(QObject *window)
+{
+    return m_window->startMove(window);
+}
+
+bool AppController::startResize(QObject *window, int edges)
+{
+    return m_window->startResize(window, edges);
+}
+
+void AppController::setPinMode(int mode)
+{
+    m_window->setPinMode(mode);
+}
+
+void AppController::setLocked(bool locked)
+{
+    m_window->setLocked(locked);
+}
+
+void AppController::bringToFront(QObject *window)
+{
+    Q_UNUSED(window);
+    m_window->bringToFront();
+}
+
+bool AppController::handleCloseRequest(QObject *window)
+{
+    Q_UNUSED(window);
+    if (m_tray && m_tray->isAvailable()) {
+        m_window->hideWindow();
+        qInfo() << "window hidden to tray";
+        return false;
+    }
+    quitApp();
+    return true;
+}
+
+void AppController::quitApp()
+{
+    QCoreApplication::quit();
+}
+
+void AppController::toggleWindow()
+{
+    QWindow *w = m_window->window();
+    if (w && w->isVisible() && w->isActive()) {
+        m_window->hideWindow();
+    } else {
+        m_window->showWindow();
+    }
+}
+
+void AppController::showWindow()
+{
+    m_window->showWindow();
+}
