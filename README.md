@@ -71,7 +71,7 @@ docs/           README 截图
 
 ## 第三方组件与许可
 
-- 本项目源码采用 MIT 许可，见 [LICENSE](LICENSE)。
+- 本项目源码采用 **PolyForm Noncommercial License 1.0.0**（仅限非商业用途，禁止商业使用），见 [LICENSE](LICENSE)。商业使用需另行取得作者书面许可。
 - 分发包内包含 Qt 6 动态链接库与相关插件，Qt 版权归 The Qt Company Ltd. 及其贡献者所有，按 **LGPL v3**（或 GPL v3，取决于具体模块）授权。Qt 许可说明：https://www.qt.io/licensing/ ；LGPL v3：https://www.gnu.org/licenses/lgpl-3.0.html 。本程序动态链接 Qt，未修改 Qt 代码；如需替换 Qt DLL，直接覆盖包内同名 DLL 即可（允许重新链接）。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 已知限制

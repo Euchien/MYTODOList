@@ -27,4 +27,4 @@ distributed under the Microsoft Visual Studio license terms.
 
 ## Other components
 
-MYTODOList's own source code is licensed under the MIT License (see LICENSE).
+MYTODOList's own source code is licensed under the PolyForm Noncommercial License 1.0.0 (noncommercial use only; see LICENSE). Commercial use requires separate permission from the copyright holder.
