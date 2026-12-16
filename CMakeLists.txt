@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(MYTODOList VERSION 1.0.0 LANGUAGES CXX)
+project(MYTODOList VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,13 +31,15 @@ qt_add_executable(appMYTODOList
     src/platform/WindowController.cpp
     src/platform/TrayController.h
     src/platform/TrayController.cpp
+    src/platform/StartupManager.h
+    src/platform/StartupManager.cpp
     src/app/AppController.h
     src/app/AppController.cpp
     src/app/PluginManager.h
     src/app/PluginManager.cpp
 )
 
-foreach(qf Main.qml Theme.qml HaloText.qml ScheduleField.qml TaskRow.qml FilterTab.qml TaskEditor.qml CalendarPopup.qml)
+foreach(qf Main.qml Theme.qml HaloText.qml ScheduleField.qml TaskRow.qml FilterTab.qml TaskEditor.qml CalendarPopup.qml SettingsDialog.qml)
     set_source_files_properties(qml/${qf} PROPERTIES QT_RESOURCE_ALIAS ${qf})
 endforeach()
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -54,6 +56,7 @@ qt_add_qml_module(appMYTODOList
         qml/TaskEditor.qml
         qml/ScheduleField.qml
         qml/CalendarPopup.qml
+        qml/SettingsDialog.qml
 )
 
 target_include_directories(appMYTODOList PRIVATE src)
@@ -75,6 +78,7 @@ endif()
 # 运行时的数据、设置和日志都写在项目目录里（编译期传入字符串宏）
 target_compile_definitions(appMYTODOList PRIVATE
     MYTODO_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    MYTODO_APP_VERSION="${PROJECT_VERSION}"
 )
 
 install(TARGETS appMYTODOList

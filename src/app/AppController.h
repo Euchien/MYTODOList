@@ -18,6 +18,9 @@ class AppController : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool darkMode READ darkMode NOTIFY darkModeChanged)
+    Q_PROPERTY(QString themeMode READ themeMode NOTIFY themeModeChanged)
+    Q_PROPERTY(bool autostartEnabled READ autostartEnabled NOTIFY autostartEnabledChanged)
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QString uiFont READ uiFont CONSTANT)
     Q_PROPERTY(QString iconFont READ iconFont CONSTANT)
     Q_PROPERTY(int pinMode READ pinMode NOTIFY pinModeChanged)
@@ -31,6 +34,9 @@ public:
     ~AppController() override = default;
 
     bool darkMode() const;
+    QString themeMode() const { return m_themeMode; }
+    bool autostartEnabled() const { return m_autostartEnabled; }
+    QString appVersion() const;
     QString uiFont() const { return m_uiFont; }
     QString iconFont() const { return m_iconFont; }
     int pinMode() const;
@@ -73,8 +79,15 @@ public:
     Q_INVOKABLE void toggleWindow();
     Q_INVOKABLE void showWindow();
 
+    // --- 设置 ---
+    Q_INVOKABLE void setThemeMode(const QString &mode);   // system | light | dark
+    Q_INVOKABLE bool setAutostartEnabled(bool enabled);
+    Q_INVOKABLE void refreshAutostart();
+
 signals:
     void darkModeChanged();
+    void themeModeChanged();
+    void autostartEnabledChanged();
     void pinModeChanged();
     void lockedChanged();
     void glassChanged();
@@ -100,4 +113,6 @@ private:
     QString m_uiFont;
     QString m_iconFont;
     QString m_sortMode = QStringLiteral("auto");
+    QString m_themeMode = QStringLiteral("system");
+    bool m_autostartEnabled = false;
 };

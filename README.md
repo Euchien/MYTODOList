@@ -14,11 +14,12 @@
 - **窗口形态**：标题栏可切换 **置顶**（保持在其他窗口之上）/ **桌面**（贴桌面 + 透明透出背景）/ **固定**（禁止鼠标移动和缩放）；窗口位置、大小、模式自动保存。
 - **桌面透明模式**：不使用 Windows 不透明 Acrylic 材质，而是每像素 alpha 直接透出桌面；文字加粗 + 描边以保证叠在桌面图片/文字上仍清晰。
 - **响应式缩放**：窗口拖动改变大小时，字号、行高、输入框、弹窗按比例缩放；待办列表与输入区水平居中，列表从第一条开始显示。
+- **设置**：标题栏齿轮按钮打开设置弹窗，可切换外观（跟随系统 / 浅色 / 深色）与开机自启动，并显示版本号。
 - **可扩展**：`src/api/TodoExtension.h` 插件接口 + `src/api/TodoTypes.h`；另附 [ARCHITECTURE.md](ARCHITECTURE.md)、[EXTENSIONS.md](EXTENSIONS.md) 与示例插件 `examples/extension-example/`。
 
 ## 直接下载使用（Windows x64 绿色版）
 
-1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 Windows 便携包（例如 `MYTODOList-v1.0.0-win64-portable.zip`）。
+1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 Windows 便携包（例如 `MYTODOList-v0.1.0-win64-portable.zip`）。
 2. 解压到任意**有写入权限**的目录（例如 `D:\Apps\MYTODOList`），双击 `appMYTODOList.exe` 即可运行。
 3. 程序为绿色便携模式：数据保存在 exe 同目录的 `todo.db`、`settings.ini`、`todo.log` 中（解压目录里的 `portable.flag` 用于启用该模式）；不写注册表，不需要管理员权限。
 
@@ -31,6 +32,16 @@
 - 底栏右侧「排序：截止日期 / 手动」点击切换排序方式。
 - 窗口右下角 / 四边可拖动改大小；最小窗口 300×380。标题栏「固定」锁定后窗口不能拖动/缩放。
 - 关闭窗口不会退出程序，只会隐藏到托盘；从托盘菜单「退出」才真正结束进程。
+
+## 设置
+
+点击标题栏右侧的齿轮按钮（⚙）打开设置弹窗：
+
+- **外观**：`跟随系统`（默认）/ `浅色` / `深色`。切换立即生效并保存到 `settings.ini` 的 `ui/theme`；选择「跟随系统」时，Windows 主题切换会实时跟随。
+- **开机自启动**：开启后写入当前用户的启动项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MYTODOList` 值，内容为当前 exe 的完整路径（不需要管理员权限）。开机启动后按正常方式显示窗口；移动程序目录后请重新打开一次该开关以更新路径。
+- 弹窗显示当前版本号（v0.1.0），点「完成」、按 Esc 或点击遮罩关闭。
+
+![设置界面](docs/settings.png)
 
 ## 从源码构建
 
@@ -55,6 +66,7 @@ windeployqt --release --qmldir D:/path/to/MYTODOList/qml appMYTODOList.exe
 appMYTODOList.exe --selftest                 :: 无界面自检：TimeParser 用例 + SQLite CRUD/排序
 appMYTODOList.exe --smoke-test --wait-ms=1500 :: 启动后自动退出
 appMYTODOList.exe --shot=shot.png --wait-ms=1500 :: 启动后抓窗口截图并退出
+appMYTODOList.exe --open-settings                 :: 启动后直接打开设置弹窗（配合 --shot 截图）
 ```
 
 ## 目录结构
@@ -62,9 +74,9 @@ appMYTODOList.exe --shot=shot.png --wait-ms=1500 :: 启动后抓窗口截图并�
 ```
 src/api/        TodoTypes.h、TodoExtension.h（公开数据结构与插件接口）
 src/core/       TaskStore(SQLite) / TimeParser(自然语言解析) / ReminderService
-src/platform/   WindowController(Win32 z-order/透明/锁定) / TrayController(托盘)
+src/platform/   WindowController(Win32 z-order/透明/锁定) / TrayController(托盘) / StartupManager(开机自启动注册表)
 src/app/        AppController(QML 门面 Backend) / PluginManager
-qml/            Main.qml 及可复用组件（TaskRow / ScheduleField / HaloText / TaskEditor / CalendarPopup / Theme / FilterTab）
+qml/            Main.qml 及可复用组件（TaskRow / ScheduleField / HaloText / TaskEditor / SettingsDialog / CalendarPopup / Theme / FilterTab）
 examples/       extension-example 插件示例
 docs/           README 截图
 ```

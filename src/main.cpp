@@ -162,6 +162,7 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("Euchien"));
     app.setApplicationName(QStringLiteral("MYTODOList"));
     app.setApplicationDisplayName(QStringLiteral("待办事项"));
+    app.setApplicationVersion(QStringLiteral(MYTODO_APP_VERSION));
     app.setQuitOnLastWindowClosed(false); // 关闭窗口 = 隐藏到托盘
 
     // 便携包：exe 同目录有 portable.flag 时，数据/设置/日志写到 exe 同目录；
@@ -173,12 +174,13 @@ int main(int argc, char *argv[])
     QDir().mkpath(projectDir);
     g_logPath = projectDir + QStringLiteral("/todo.log");
     qInstallMessageHandler(fileMessageHandler);
-    qInfo() << "data dir:" << projectDir;
+    qInfo() << "data dir:" << projectDir << "version:" << QCoreApplication::applicationVersion();
 
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
     bool selftest = false;
     bool smokeTest = false;
+    bool openSettings = false;
     QString shotPath;
     int waitMs = 1500;
     const QStringList args = QCoreApplication::arguments();
@@ -187,6 +189,8 @@ int main(int argc, char *argv[])
             selftest = true;
         else if (a == QLatin1String("--smoke-test"))
             smokeTest = true;
+        else if (a == QLatin1String("--open-settings"))
+            openSettings = true;
         else if (a.startsWith(QLatin1String("--shot=")))
             shotPath = a.mid(QStringLiteral("--shot=").size());
         else if (a.startsWith(QLatin1String("--wait-ms="))) {
@@ -215,6 +219,14 @@ int main(int argc, char *argv[])
 
     if (auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().first()))
         qInfo() << "window flags:" << w->flags() << "geometry:" << w->geometry();
+
+    if (openSettings) {
+        QObject *root = engine.rootObjects().first();
+        QTimer::singleShot(0, root, [root]() {
+            const bool ok = QMetaObject::invokeMethod(root, "openSettings");
+            qInfo() << "open settings requested:" << ok;
+        });
+    }
 
     if (smokeTest || !shotPath.isEmpty()) {
         QTimer::singleShot(waitMs, &app, [&engine, shotPath]() {

@@ -15,6 +15,9 @@ QtObject {
                                           : (dark ? "#202020" : "#F3F3F3")
     readonly property color surfaceAlt: glass ? (dark ? "#3D2B2B2B" : "#4DFFFFFF")
                                              : (dark ? "#2B2B2B" : "#FFFFFF")
+    // 弹窗/浮层底色：桌面模式下也比主窗口更实，避免底下内容干扰弹窗文字
+    readonly property color dialogSurface: glass ? (dark ? "#F0202020" : "#F0F3F3F3")
+                                                 : (dark ? "#202020" : "#F3F3F3")
     // 桌面透明模式下背景会透上来，文字/强调色进一步拉开对比度
     readonly property color textPrimary: dark ? "#FFFFFF" : (glass ? "#000000" : "#1A1A1A")
     readonly property color textSecondary: dark ? (glass ? "#EDEDED" : "#C5C5C5")

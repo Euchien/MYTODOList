@@ -81,7 +81,7 @@ Item {
         height: col.implicitHeight + 32
         anchors.centerIn: parent
         radius: 8
-        color: Theme.surface
+        color: Theme.dialogSurface
         border.width: 1
         border.color: Theme.border
 

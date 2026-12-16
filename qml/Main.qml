@@ -184,6 +184,11 @@ Window {
         return "暂无待办，写一条吧"
     }
 
+    // 供外部（--open-settings 测试/扩展）打开设置
+    function openSettings() {
+        settingsDialog.open()
+    }
+
     Component.onCompleted: {
         win.x = initialX
         win.y = initialY
@@ -363,6 +368,32 @@ Window {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Backend.setLocked(!Backend.locked)
+                }
+            }
+
+            // 设置
+            Rectangle {
+                width: 28
+                height: 28
+                radius: 4
+                color: settingsMouse.containsMouse ? Theme.hover : "transparent"
+                ToolTip.visible: settingsMouse.containsMouse
+                ToolTip.text: "设置"
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "\uE713"
+                    font.family: Backend.iconFont
+                    font.pixelSize: 12
+                    color: Theme.textPrimary
+                }
+
+                MouseArea {
+                    id: settingsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: settingsDialog.open()
                 }
             }
 
@@ -742,6 +773,12 @@ Window {
         }
     }
 
+    // ---- 设置弹窗 ----
+    SettingsDialog {
+        id: settingsDialog
+        z: 50
+    }
+
     // ---- 到点提醒卡片 ----
     Item {
         id: reminderOverlay
@@ -767,7 +804,7 @@ Window {
             height: reminderCol.implicitHeight + 36
             anchors.centerIn: parent
             radius: 8
-            color: Theme.surface
+            color: Theme.dialogSurface
             border.width: 1
             border.color: Theme.border
 

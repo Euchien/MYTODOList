@@ -12,6 +12,7 @@
 #include "core/ReminderService.h"
 #include "core/TaskStore.h"
 #include "core/TimeParser.h"
+#include "platform/StartupManager.h"
 #include "platform/TrayController.h"
 #include "platform/WindowController.h"
 #include "app/PluginManager.h"
@@ -55,6 +56,11 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     if (m_sortMode != QLatin1String("manual"))
         m_sortMode = QStringLiteral("auto");
 
+    m_themeMode = s.value(QStringLiteral("ui/theme"), QStringLiteral("system")).toString();
+    if (m_themeMode != QLatin1String("light") && m_themeMode != QLatin1String("dark"))
+        m_themeMode = QStringLiteral("system");
+    m_autostartEnabled = StartupManager::isEnabled();
+
     m_store = new TaskStore(projectDir + QStringLiteral("/todo.db"), this);
     m_window = new WindowController(settingsPath(), this);
     m_reminders = new ReminderService(m_store, this);
@@ -63,7 +69,10 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     m_plugins->loadFromDirectory(QCoreApplication::applicationDirPath() + QStringLiteral("/plugins"));
 
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
-            this, [this](Qt::ColorScheme) { emit darkModeChanged(); });
+            this, [this](Qt::ColorScheme) {
+                if (m_themeMode == QLatin1String("system"))
+                    emit darkModeChanged();
+            });
 
     connect(m_window, &WindowController::pinModeChanged, this, [this]() {
         emit pinModeChanged();
@@ -91,10 +100,20 @@ AppController::AppController(const QString &projectDir, QObject *parent)
 
 bool AppController::darkMode() const
 {
+    if (m_themeMode == QLatin1String("dark"))
+        return true;
+    if (m_themeMode == QLatin1String("light"))
+        return false;
+    // 跟随系统；保留环境变量作为调试覆盖
     const QByteArray forced = qgetenv("TODO_WIDGET_DARK");
     if (!forced.isEmpty())
         return forced == "1";
     return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+}
+
+QString AppController::appVersion() const
+{
+    return QCoreApplication::applicationVersion();
 }
 
 int AppController::pinMode() const { return m_window->pinMode(); }
@@ -313,4 +332,37 @@ void AppController::toggleWindow()
 void AppController::showWindow()
 {
     m_window->showWindow();
+}
+
+void AppController::setThemeMode(const QString &mode)
+{
+    QString norm = mode;
+    if (norm != QLatin1String("light") && norm != QLatin1String("dark"))
+        norm = QStringLiteral("system");
+    if (norm == m_themeMode)
+        return;
+    const bool wasDark = darkMode();
+    m_themeMode = norm;
+    QSettings s(settingsPath(), QSettings::IniFormat);
+    s.setValue(QStringLiteral("ui/theme"), m_themeMode);
+    emit themeModeChanged();
+    if (darkMode() != wasDark)
+        emit darkModeChanged();
+    qInfo() << "theme mode:" << m_themeMode << "dark:" << darkMode();
+}
+
+bool AppController::setAutostartEnabled(bool enabled)
+{
+    const bool ok = StartupManager::setEnabled(enabled);
+    refreshAutostart();
+    return ok;
+}
+
+void AppController::refreshAutostart()
+{
+    const bool now = StartupManager::isEnabled();
+    if (now != m_autostartEnabled) {
+        m_autostartEnabled = now;
+        emit autostartEnabledChanged();
+    }
 }

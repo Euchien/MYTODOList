@@ -50,4 +50,5 @@ connect(&controller, &AppController::reminderTriggered, ...);
 - 任务：`tasks()`、`addTask(title)`、`addTaskWithSchedule(title,dueAt,remindAt)`、`setTaskDone(id,done)`、`updateTaskTitle(id,title)`、`updateTaskSchedule(id,dueAt,remindAt)`、`removeTask(id)`、`clearCompleted()`、`reorderTasks(ids)`、`setManualOrder(ids)`、`setSortMode("auto"|"manual")`
 - 时间：`parseDateInput(text)`、`parseDateTimeInput(text)`（两者共用 `TimeParser` 同一套自然语言识别：只写日期时截止取当天结束、提醒取 09:00；写明时刻/相对时间时按该时刻）、`formatDue(ms)`、`formatReminder(ms)`、`toDateInput(ms)`、`toDateTimeInput(ms)`、`snoozeReminder(id,minutes)`
 - 窗口：`attachWindow(win)`、`startMove(win)`、`startResize(win,edges)`、`setPinMode(mode)`、`setLocked(bool)`、`bringToFront(win)`、`showWindow()`、`toggleWindow()`、`handleCloseRequest(win)`、`quitApp()`
-- 属性：`darkMode`、`uiFont`、`iconFont`、`pinMode`、`locked`、`glass`、`sortMode`、`trayAvailable`
+- 属性：`darkMode`、`themeMode`、`autostartEnabled`、`appVersion`、`uiFont`、`iconFont`、`pinMode`、`locked`、`glass`、`sortMode`、`trayAvailable`
+- 设置：`setThemeMode("system"|"light"|"dark")`、`setAutostartEnabled(bool)`、`refreshAutostart()`

@@ -16,6 +16,7 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
         └── src/platform/    系统平台层（不依赖任务数据）
               WindowController  无边框拖动/缩放、z-order、毛玻璃、锁定、几何持久化
               TrayController    托盘图标/菜单，发出 toggle/quit 意图信号
+              StartupManager    开机自启动（HKCU Run 注册表，只操作当前用户）
 ```
 
 - `src/api/`：对外数据结构（`TodoTypes.h`）与插件接口（`TodoExtension.h`）。
@@ -39,7 +40,8 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
 
 ## 扩展点速查
 
-- **改主题/配色**：编辑 `qml/Theme.qml` 的颜色 token（含 `glass` 透明配色与 `textHalo` 描边色）。
+- **改主题/配色**：编辑 `qml/Theme.qml` 的颜色 token（含 `glass` 透明配色与 `textHalo` 描边色）；外观模式 `ui/theme = system|light|dark` 由 `SettingsDialog.qml` → `Backend.setThemeMode()` 持久化，`AppController::darkMode()` 统一裁决。
+- **设置与开机自启动**：`qml/SettingsDialog.qml`（标题栏齿轮打开）调用 `Backend.setAutostartEnabled()`；`src/platform/StartupManager.cpp` 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MYTODOList` 值（路径含空格自动加引号，读取时校验是否指向当前 exe）。
 - **窗口缩放/居中布局**：`Main.qml` 的 `uiScale`（min(width/368, height/580)，0.9–2.2）绑定到 `Theme.uiScale`；`scaledRoot` 统一 scale 整页；内容列宽 `contentWidth = min(width-28, 520)`；`TaskRow` 的标题/徽标以窗口中线居中（文字列 `textColWidth`）。
 - **叠字可读性**：界面文字用 `qml/HaloText.qml`（仅 glass 模式启用 Text.Outline）；输入文字靠 `Theme.inputBg` 的局部不透明度保证可读。
 - **改日期/提醒写法**：改 `src/core/TimeParser.cpp`（纯函数，截止与提醒共用 `parseImpl`，用 `--selftest` 回归）；输入行 UI 复用 `qml/ScheduleField.qml`。
