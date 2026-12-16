@@ -17,11 +17,11 @@
 - **设置**：标题栏齿轮按钮打开设置弹窗，可切换外观（跟随系统 / 浅色 / 深色）与开机自启动，并显示版本号。
 - **可扩展**：`src/api/TodoExtension.h` 插件接口 + `src/api/TodoTypes.h`；另附 [ARCHITECTURE.md](ARCHITECTURE.md)、[EXTENSIONS.md](EXTENSIONS.md) 与示例插件 `examples/extension-example/`。
 
-## 直接下载使用（Windows x64 绿色版）
+## 直接下载使用（portable）
 
-1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 Windows 便携包（例如 `MYTODOList-v0.1.0-win64-portable.zip`）。
+1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 portable 包（例如 `MYTODOList-v0.1.0-portable.zip`）。
 2. 解压到任意**有写入权限**的目录（例如 `D:\Apps\MYTODOList`），双击 `appMYTODOList.exe` 即可运行。
-3. 程序为绿色便携模式：数据保存在 exe 同目录的 `todo.db`、`settings.ini`、`todo.log` 中（解压目录里的 `portable.flag` 用于启用该模式）；不写注册表，不需要管理员权限。
+3. 程序为 portable 模式：数据保存在 exe 同目录的 `todo.db`、`settings.ini`、`todo.log` 中（解压目录里的 `portable.flag` 用于启用该模式）；不写安装信息，不需要管理员权限。
 
 系统要求：Windows 10 / 11 x64。压缩包已通过 `windeployqt` 打包 Qt 运行时与 MSVC 运行库，无需另外安装 Qt 或 Visual Studio；如系统提示缺少运行库，请安装最新的 [Microsoft Visual C++ 2015–2022 可再发行组件](https://aka.ms/vs/17/release/vc_redist.x64.exe)。
 
@@ -52,7 +52,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=D:/Q
 cmake --build build
 ```
 
-生成的可执行文件在 `build/appMYTODOList.exe`。开发构建会把 `todo.db / settings.ini / todo.log` 写到项目目录（`MYTODO_PROJECT_DIR` 编译宏）；若要打包便携版，在 exe 同目录放一个空的 `portable.flag`，程序会改为把数据写到 exe 同目录。
+生成的可执行文件在 `build/appMYTODOList.exe`。开发构建会把 `todo.db / settings.ini / todo.log` 写到项目目录（`MYTODO_PROJECT_DIR` 编译宏）；若要打包 portable 版，在 exe 同目录放一个空的 `portable.flag`，程序会改为把数据写到 exe 同目录。
 
 发布打包命令（在 `build` 目录执行）：
 
