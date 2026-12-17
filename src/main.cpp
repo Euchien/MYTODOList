@@ -41,7 +41,7 @@ static void fileMessageHandler(QtMsgType type, const QMessageLogContext &, const
 
 namespace {
 
-bool runSelftest(const QString &projectDir)
+bool runSelftest(const QString &dbPath)
 {
     bool ok = true;
     auto check = [&](bool cond, const char *label) {
@@ -113,7 +113,7 @@ bool runSelftest(const QString &projectDir)
           "parseDate fullwidth absolute with time");
 
     // ---- TaskStore CRUD + 排序 ----
-    TaskStore store(projectDir + QStringLiteral("/todo.db"));
+    TaskStore store(dbPath);
     ok = ok && store.isOpen();
 
     auto indexOf = [](const QVariantList &list, int id) {
@@ -144,6 +144,68 @@ bool runSelftest(const QString &projectDir)
         check(store.setTaskDone(a, true) && store.taskById(a).done, "setTaskDone");
         check(store.updateTitle(a, QStringLiteral("自检A2")) && store.taskById(a).title == QStringLiteral("自检A2"),
               "updateTitle");
+
+        // ---- 置顶与分组排序 ----
+        const int c = store.addTask(QStringLiteral("自检C-置顶无截止"), 0, 0);
+        const int d = store.addTask(QStringLiteral("自检D-置顶早截止"), base + 50000, 0);
+        const int e = store.addTask(QStringLiteral("自检E-置顶晚截止"), base + 90000, 0);
+        const int f = store.addTask(QStringLiteral("自检F-普通早截止"), base + 70000, 0);
+        check(c > 0 && d > 0 && e > 0 && f > 0, "add pinned test tasks");
+        check(store.setTaskPinned(c, true) && store.setTaskPinned(d, true)
+                  && store.setTaskPinned(e, true), "setTaskPinned");
+        check(store.taskById(c).pinned && store.taskById(d).pinned && store.taskById(e).pinned,
+              "pinned readback");
+        check(!store.taskById(b).pinned && !store.taskById(f).pinned, "normal tasks not pinned");
+
+        // 两组都按截止日期：置顶组在前（组内：D<E<C 无截止在后），普通未完成在前（F<B），已完成 A 最后
+        const QVariantList pinAuto = store.tasks(QStringLiteral("auto"), QStringLiteral("auto"));
+        const int pa = indexOf(pinAuto, a), pb = indexOf(pinAuto, b), pc = indexOf(pinAuto, c);
+        const int pd = indexOf(pinAuto, d), pe = indexOf(pinAuto, e), pf = indexOf(pinAuto, f);
+        check(pd >= 0 && pe >= 0 && pc >= 0 && pf >= 0 && pb >= 0 && pa >= 0
+                  && pd < pe && pe < pc && pc < pf && pf < pb && pb < pa,
+              "pinned group first, pinned auto by due, normal auto by due");
+
+        // 置顶组手动（普通组仍按截止）：置顶顺序 C<E<D，普通保持 F<B<A（不受置顶手动影响）
+        check(store.reorderTasks({c, e, d, f, b, a}), "reorder pinned manual");
+        const QVariantList pinManual = store.tasks(QStringLiteral("auto"), QStringLiteral("manual"));
+        check(indexOf(pinManual, c) < indexOf(pinManual, e)
+                  && indexOf(pinManual, e) < indexOf(pinManual, d)
+                  && indexOf(pinManual, d) < indexOf(pinManual, f)
+                  && indexOf(pinManual, f) < indexOf(pinManual, b)
+                  && indexOf(pinManual, b) < indexOf(pinManual, a),
+              "pinned manual order, normal group stays auto");
+
+        // 普通组手动（置顶组仍自动）：普通顺序 B<F<A；置顶组仍按截止 D<E<C
+        check(store.reorderTasks({c, e, d, b, f, a}), "reorder normal manual");
+        const QVariantList normalManual = store.tasks(QStringLiteral("manual"), QStringLiteral("auto"));
+        check(indexOf(normalManual, d) < indexOf(normalManual, e)
+                  && indexOf(normalManual, e) < indexOf(normalManual, c)
+                  && indexOf(normalManual, c) < indexOf(normalManual, b)
+                  && indexOf(normalManual, b) < indexOf(normalManual, f)
+                  && indexOf(normalManual, f) < indexOf(normalManual, a),
+              "normal manual order, pinned group stays auto");
+
+        // 两组都手动：各自独立（C<E<D / B<F<A）
+        const QVariantList bothManual = store.tasks(QStringLiteral("manual"), QStringLiteral("manual"));
+        check(indexOf(bothManual, c) < indexOf(bothManual, e)
+                  && indexOf(bothManual, e) < indexOf(bothManual, d)
+                  && indexOf(bothManual, d) < indexOf(bothManual, b)
+                  && indexOf(bothManual, b) < indexOf(bothManual, f)
+                  && indexOf(bothManual, f) < indexOf(bothManual, a),
+              "both groups manual independently");
+
+        // 取消置顶后回到普通组（按普通 auto 的截止顺序 F<B<A...；D 有更早截止应进普通未完成最前）
+        check(store.setTaskPinned(d, false) && !store.taskById(d).pinned, "unpin task");
+        const QVariantList afterUnpin = store.tasks(QStringLiteral("auto"), QStringLiteral("manual"));
+        check(indexOf(afterUnpin, d) < indexOf(afterUnpin, f)
+                  && indexOf(afterUnpin, f) < indexOf(afterUnpin, b)
+                  && indexOf(afterUnpin, c) < indexOf(afterUnpin, e)
+                  && indexOf(afterUnpin, e) < indexOf(afterUnpin, d),
+              "unpin moves task into normal group");
+        store.removeTask(c);
+        store.removeTask(d);
+        store.removeTask(e);
+        store.removeTask(f);
     }
     store.removeTask(a);
     store.removeTask(b);
@@ -180,6 +242,7 @@ int main(int argc, char *argv[])
 
     bool selftest = false;
     bool smokeTest = false;
+    QString selftestDb;
     bool openSettings = false;
     QString shotPath;
     int waitMs = 1500;
@@ -193,6 +256,8 @@ int main(int argc, char *argv[])
             openSettings = true;
         else if (a.startsWith(QLatin1String("--shot=")))
             shotPath = a.mid(QStringLiteral("--shot=").size());
+        else if (a.startsWith(QLatin1String("--selftest-db=")))
+            selftestDb = a.mid(QStringLiteral("--selftest-db=").size());
         else if (a.startsWith(QLatin1String("--wait-ms="))) {
             bool ok = false;
             const int v = a.mid(QStringLiteral("--wait-ms=").size()).toInt(&ok);
@@ -202,7 +267,8 @@ int main(int argc, char *argv[])
     }
 
     if (selftest) {
-        const bool ok = runSelftest(projectDir);
+        const QString dbPath = selftestDb.isEmpty() ? projectDir + QStringLiteral("/todo.db") : selftestDb;
+        const bool ok = runSelftest(dbPath);
         return ok ? 0 : 1;
     }
 

@@ -27,6 +27,7 @@ class AppController : public QObject
     Q_PROPERTY(bool locked READ locked NOTIFY lockedChanged)
     Q_PROPERTY(bool glass READ glass NOTIFY glassChanged)
     Q_PROPERTY(QString sortMode READ sortMode NOTIFY sortModeChanged)
+    Q_PROPERTY(QString pinnedSortMode READ pinnedSortMode NOTIFY pinnedSortModeChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
 
 public:
@@ -43,6 +44,7 @@ public:
     bool locked() const;
     bool glass() const;
     QString sortMode() const { return m_sortMode; }
+    QString pinnedSortMode() const { return m_pinnedSortMode; }
     bool trayAvailable() const;
 
     // --- 任务 ---
@@ -50,6 +52,7 @@ public:
     Q_INVOKABLE int addTask(const QString &title);
     Q_INVOKABLE int addTaskWithSchedule(const QString &title, qint64 dueAt, qint64 remindAt);
     Q_INVOKABLE bool setTaskDone(int id, bool done);
+    Q_INVOKABLE bool setTaskPinned(int id, bool pinned);
     Q_INVOKABLE bool updateTaskTitle(int id, const QString &title);
     Q_INVOKABLE bool updateTaskSchedule(int id, qint64 dueAt, qint64 remindAt);
     Q_INVOKABLE bool removeTask(int id);
@@ -57,6 +60,8 @@ public:
     Q_INVOKABLE bool reorderTasks(const QVariantList &ids);
     Q_INVOKABLE bool setManualOrder(const QVariantList &ids);
     Q_INVOKABLE void setSortMode(const QString &mode);
+    Q_INVOKABLE bool setPinnedManualOrder(const QVariantList &ids);
+    Q_INVOKABLE void setPinnedSortMode(const QString &mode);
 
     // --- 日期/时间（转给 TimeParser）---
     Q_INVOKABLE qint64 parseDateInput(const QString &text) const;
@@ -92,6 +97,7 @@ signals:
     void lockedChanged();
     void glassChanged();
     void sortModeChanged();
+    void pinnedSortModeChanged();
     void tasksChanged();
 
     // 对外扩展信号（QML / 外部 C++ 可连接）
@@ -113,6 +119,7 @@ private:
     QString m_uiFont;
     QString m_iconFont;
     QString m_sortMode = QStringLiteral("auto");
+    QString m_pinnedSortMode = QStringLiteral("auto");
     QString m_themeMode = QStringLiteral("system");
     bool m_autostartEnabled = false;
 };

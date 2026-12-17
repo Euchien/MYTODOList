@@ -1,6 +1,7 @@
 #include "TaskStore.h"
 
 #include <QDateTime>
+#include <algorithm>
 #include <QDebug>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -19,7 +20,33 @@ TodoTask taskFromQuery(const QSqlQuery &q)
     t.remindAt = q.value(5).toLongLong();
     t.reminded = q.value(6).toInt() != 0;
     t.sortOrder = q.value(7).toInt();
+    t.pinned = q.value(8).toInt() != 0;
     return t;
+}
+
+// 显式比较器：语义不依赖 SQL 方言，便于单测与后续扩展
+bool taskLess(const TodoTask &a, const TodoTask &b,
+              const QString &sortMode, const QString &pinnedSortMode)
+{
+    if (a.pinned != b.pinned)
+        return a.pinned;              // 置顶组始终在前
+    if (a.done != b.done)
+        return !a.done;               // 组内未完成在前
+    const QString &mode = a.pinned ? pinnedSortMode : sortMode;
+    if (mode == QLatin1String("manual")) {
+        if (a.sortOrder != b.sortOrder)
+            return a.sortOrder < b.sortOrder;
+        return a.id < b.id;
+    }
+    const bool aNoDue = a.dueAt <= 0;
+    const bool bNoDue = b.dueAt <= 0;
+    if (aNoDue != bNoDue)
+        return bNoDue;                // 有截止日期的在前
+    if (a.dueAt != b.dueAt)
+        return a.dueAt < b.dueAt;
+    if (a.sortOrder != b.sortOrder)
+        return a.sortOrder < b.sortOrder;
+    return a.id < b.id;
 }
 
 } // namespace
@@ -67,7 +94,8 @@ void TaskStore::init()
             "due_at INTEGER NOT NULL DEFAULT 0, "
             "remind_at INTEGER NOT NULL DEFAULT 0, "
             "reminded INTEGER NOT NULL DEFAULT 0, "
-            "sort_order INTEGER NOT NULL DEFAULT 0)"))) {
+            "sort_order INTEGER NOT NULL DEFAULT 0, "
+            "pinned INTEGER NOT NULL DEFAULT 0)"))) {
         m_lastError = q.lastError().text();
         qWarning() << "CREATE TABLE failed:" << m_lastError;
         return;
@@ -96,6 +124,7 @@ void TaskStore::migrate()
         {"remind_at", "ALTER TABLE tasks ADD COLUMN remind_at INTEGER NOT NULL DEFAULT 0"},
         {"reminded", "ALTER TABLE tasks ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0"},
         {"sort_order", "ALTER TABLE tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"},
+        {"pinned", "ALTER TABLE tasks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"},
     };
     for (const Migration &mg : migrations) {
         if (cols.contains(QLatin1String(mg.name)))
@@ -113,27 +142,26 @@ void TaskStore::migrate()
             qInfo() << "db migrated: initialised sort_order for" << fix.numRowsAffected() << "tasks";
 }
 
-QVariantList TaskStore::tasks(const QString &sortMode) const
+QVariantList TaskStore::tasks(const QString &sortMode, const QString &pinnedSortMode) const
 {
     QVariantList list;
     if (!m_db.isOpen())
         return list;
 
-    QString sql;
-    if (sortMode == QLatin1String("manual")) {
-        sql = QStringLiteral("SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order "
-                             "FROM tasks ORDER BY done ASC, sort_order ASC, id ASC");
-    } else {
-        sql = QStringLiteral("SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order "
-                             "FROM tasks ORDER BY done ASC, (due_at = 0) ASC, due_at ASC, sort_order ASC, id ASC");
-    }
     QSqlQuery q(m_db);
-    if (!q.exec(sql)) {
+    if (!q.exec(QStringLiteral("SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order, pinned "
+                               "FROM tasks"))) {
         qWarning() << "SELECT tasks failed:" << q.lastError().text();
         return list;
     }
-    while (q.next()) {
-        const TodoTask t = taskFromQuery(q);
+    QList<TodoTask> all;
+    while (q.next())
+        all.append(taskFromQuery(q));
+    std::stable_sort(all.begin(), all.end(), [&](const TodoTask &a, const TodoTask &b) {
+        return taskLess(a, b, sortMode, pinnedSortMode);
+    });
+    list.reserve(all.size());
+    for (const TodoTask &t : all) {
         QVariantMap m;
         m.insert(QStringLiteral("id"), t.id);
         m.insert(QStringLiteral("title"), t.title);
@@ -143,6 +171,7 @@ QVariantList TaskStore::tasks(const QString &sortMode) const
         m.insert(QStringLiteral("remindAt"), t.remindAt);
         m.insert(QStringLiteral("reminded"), t.reminded);
         m.insert(QStringLiteral("sortOrder"), t.sortOrder);
+        m.insert(QStringLiteral("pinned"), t.pinned);
         list.append(m);
     }
     return list;
@@ -155,7 +184,7 @@ TodoTask TaskStore::taskById(int id) const
         return t;
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
-        "SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order FROM tasks WHERE id = ?"));
+        "SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order, pinned FROM tasks WHERE id = ?"));
     q.addBindValue(id);
     if (q.exec() && q.next())
         t = taskFromQuery(q);
@@ -193,6 +222,21 @@ bool TaskStore::setTaskDone(int id, bool done)
     q.addBindValue(id);
     if (!q.exec()) {
         qWarning() << "UPDATE done failed:" << q.lastError().text();
+        return false;
+    }
+    return q.numRowsAffected() > 0;
+}
+
+bool TaskStore::setTaskPinned(int id, bool pinned)
+{
+    if (!m_db.isOpen())
+        return false;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("UPDATE tasks SET pinned = ? WHERE id = ?"));
+    q.addBindValue(pinned ? 1 : 0);
+    q.addBindValue(id);
+    if (!q.exec()) {
+        qWarning() << "UPDATE pinned failed:" << q.lastError().text();
         return false;
     }
     return q.numRowsAffected() > 0;
@@ -305,7 +349,7 @@ QList<TodoTask> TaskStore::takeDueReminders(qint64 nowMs)
         return result;
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
-        "SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order FROM tasks "
+        "SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order, pinned FROM tasks "
         "WHERE done = 0 AND remind_at > 0 AND remind_at <= ? AND reminded = 0 "
         "ORDER BY remind_at ASC, id ASC"));
     q.addBindValue(nowMs);

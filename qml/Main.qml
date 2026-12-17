@@ -37,6 +37,18 @@ Window {
         return n
     }
     readonly property int doneCount: allTasks.length - activeCount
+    // 当前筛选下可见的置顶任务数：为 0 时隐藏置顶栏
+    readonly property int pinnedVisibleCount: {
+        let n = 0
+        for (let i = 0; i < allTasks.length; ++i) {
+            const t = allTasks[i]
+            if (!t.pinned) continue
+            if (filter === "all"
+                    || (filter === "active" && !t.done)
+                    || (filter === "done" && t.done)) ++n
+        }
+        return n
+    }
 
     Binding {
         target: Theme
@@ -85,7 +97,8 @@ Window {
                     taskTitle: t.title,
                     done: t.done,
                     dueAt: t.dueAt || 0,
-                    remindAt: t.remindAt || 0
+                    remindAt: t.remindAt || 0,
+                    pinned: !!t.pinned
                 })
             }
         }
@@ -135,7 +148,16 @@ Window {
     }
 
     function startDrag(taskId, sceneX, sceneY) {
-        if (Backend.sortMode !== "manual")
+        // 置顶组与普通组各自判断是否处于手动排序，互不影响
+        let pinned = false
+        for (let k = 0; k < allTasks.length; ++k) {
+            if (allTasks[k].id === taskId) {
+                pinned = !!allTasks[k].pinned
+                break
+            }
+        }
+        const mode = pinned ? Backend.pinnedSortMode : Backend.sortMode
+        if (mode !== "manual")
             return
         for (let i = 0; i < filteredModel.count; ++i) {
             if (filteredModel.get(i).taskId === taskId) {
@@ -152,6 +174,11 @@ Window {
         const p = listView.mapFromItem(null, sceneX, sceneY)
         const idx = listView.indexAt(p.x, p.y)
         if (idx < 0 || idx >= filteredModel.count || idx === win.dragIndex)
+            return
+        // 只能在同一分组内拖动（置顶/普通 × 未完成/已完成）；列表按组连续排列
+        const dragged = filteredModel.get(win.dragIndex)
+        const target = filteredModel.get(idx)
+        if (!!dragged.pinned !== !!target.pinned || !!dragged.done !== !!target.done)
             return
         filteredModel.move(win.dragIndex, idx, 1)
         win.dragIndex = idx
@@ -175,7 +202,8 @@ Window {
             const id = win.allTasks[i].id
             merged.push(visibleSet[id] ? visibleIds[k++] : id)
         }
-        Backend.setManualOrder(merged)
+        // 只写 sort_order，不改任何一组的排序模式
+        Backend.reorderTasks(merged)
     }
 
     function emptyHint() {
@@ -615,11 +643,67 @@ Window {
         }
     }
 
+    // ---- 置顶栏：当前筛选有置顶任务时显示，独立控制置顶组排序 ----
+    Item {
+        id: pinnedBar
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: filterRow.bottom
+        anchors.topMargin: 6
+        width: scaledRoot.contentWidth
+        height: visible ? 22 : 0
+        visible: win.pinnedVisibleCount > 0
+
+        HaloText {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: "置顶 " + win.pinnedVisibleCount
+            font.family: Backend.uiFont
+            font.pixelSize: 11
+            color: Theme.textSecondary
+        }
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: pinnedSortText.implicitWidth + 12
+            height: 20
+            radius: 4
+            color: pinnedSortMouse.containsMouse ? Theme.hover : "transparent"
+
+            HaloText {
+                id: pinnedSortText
+                anchors.centerIn: parent
+                text: Backend.pinnedSortMode === "manual" ? "置顶排序：手动" : "置顶排序：截止日期"
+                font.family: Backend.uiFont
+                font.pixelSize: 11
+                color: Theme.accent
+            }
+
+            MouseArea {
+                id: pinnedSortMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (Backend.pinnedSortMode === "auto") {
+                        const ids = []
+                        for (let i = 0; i < win.allTasks.length; ++i)
+                            ids.push(win.allTasks[i].id)
+                        Backend.setPinnedManualOrder(ids)
+                    } else {
+                        Backend.setPinnedSortMode("auto")
+                    }
+                    win.reload()
+                }
+            }
+        }
+    }
+
     // ---- 待办列表（水平居中内容列，顶部起排：首条待办最先看到；高度随窗口自适应）----
     ListView {
         id: listView
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: filterRow.bottom
+        anchors.top: pinnedBar.bottom
         anchors.bottom: footer.top
         anchors.topMargin: 6
         anchors.bottomMargin: 4
@@ -649,9 +733,10 @@ Window {
             itemId: taskId
             itemTitle: taskTitle
             itemDone: done
+            itemPinned: !!pinned
             itemDueAt: dueAt
             itemRemindAt: remindAt
-            dragEnabled: Backend.sortMode === "manual"
+            dragEnabled: itemPinned ? Backend.pinnedSortMode === "manual" : Backend.sortMode === "manual"
             onToggleRequested: {
                 Backend.setTaskDone(itemId, !itemDone)
                 win.reload()
@@ -662,6 +747,10 @@ Window {
             }
             onRenameRequested: (newTitle) => {
                 Backend.updateTaskTitle(itemId, newTitle)
+                win.reload()
+            }
+            onPinRequested: {
+                Backend.setTaskPinned(itemId, !itemPinned)
                 win.reload()
             }
             onEditRequested: win.openEditor(itemId)

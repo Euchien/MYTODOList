@@ -55,6 +55,9 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     m_sortMode = s.value(QStringLiteral("ui/sortMode"), QStringLiteral("auto")).toString();
     if (m_sortMode != QLatin1String("manual"))
         m_sortMode = QStringLiteral("auto");
+    m_pinnedSortMode = s.value(QStringLiteral("ui/pinnedSortMode"), QStringLiteral("auto")).toString();
+    if (m_pinnedSortMode != QLatin1String("manual"))
+        m_pinnedSortMode = QStringLiteral("auto");
 
     m_themeMode = s.value(QStringLiteral("ui/theme"), QStringLiteral("system")).toString();
     if (m_themeMode != QLatin1String("light") && m_themeMode != QLatin1String("dark"))
@@ -123,7 +126,7 @@ bool AppController::trayAvailable() const { return m_tray && m_tray->isAvailable
 
 QVariantList AppController::tasks() const
 {
-    return m_store->tasks(m_sortMode);
+    return m_store->tasks(m_sortMode, m_pinnedSortMode);
 }
 
 int AppController::addTask(const QString &title)
@@ -155,6 +158,18 @@ bool AppController::setTaskDone(int id, bool done)
             m_plugins->notifyTaskUpdated(t);
             emit taskUpdated(t);
         }
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::setTaskPinned(int id, bool pinned)
+{
+    const bool ok = m_store->setTaskPinned(id, pinned);
+    if (ok) {
+        const TodoTask t = m_store->taskById(id);
+        m_plugins->notifyTaskUpdated(t);
+        emit taskUpdated(t);
         emit tasksChanged();
     }
     return ok;
@@ -248,6 +263,34 @@ void AppController::setSortMode(const QString &mode)
     QSettings s(settingsPath(), QSettings::IniFormat);
     s.setValue(QStringLiteral("ui/sortMode"), m_sortMode);
     emit sortModeChanged();
+    emit tasksChanged();
+}
+
+bool AppController::setPinnedManualOrder(const QVariantList &ids)
+{
+    const bool ok = m_store->reorderTasks(toIntList(ids));
+    if (!ok)
+        return false;
+    if (m_pinnedSortMode != QLatin1String("manual")) {
+        m_pinnedSortMode = QStringLiteral("manual");
+        QSettings s(settingsPath(), QSettings::IniFormat);
+        s.setValue(QStringLiteral("ui/pinnedSortMode"), m_pinnedSortMode);
+        emit pinnedSortModeChanged();
+    }
+    emit tasksChanged();
+    return true;
+}
+
+void AppController::setPinnedSortMode(const QString &mode)
+{
+    const QString norm = (mode == QLatin1String("manual")) ? QStringLiteral("manual")
+                                                            : QStringLiteral("auto");
+    if (norm == m_pinnedSortMode)
+        return;
+    m_pinnedSortMode = norm;
+    QSettings s(settingsPath(), QSettings::IniFormat);
+    s.setValue(QStringLiteral("ui/pinnedSortMode"), m_pinnedSortMode);
+    emit pinnedSortModeChanged();
     emit tasksChanged();
 }
 

@@ -1,6 +1,6 @@
 # MYTODOList
 
-一个用 **Qt 6 / QML** 写的 Windows 桌面待办小组件：无边框、Win11 Fluent 风格、常驻桌面，支持 SQLite 存储、自然语言截止/提醒、日历选择、自动/手动排序、系统托盘、到点提醒强制置顶、桌面透明模式与窗口缩放自适应。
+一个用 **Qt 6 / QML** 写的 Windows 桌面待办小组件：无边框、Win11 Fluent 风格、常驻桌面，支持 SQLite 存储、自然语言截止/提醒、日历选择、待办置顶、自动/手动排序、系统托盘、到点提醒强制置顶、桌面透明模式与窗口缩放自适应。
 
 ![主界面](docs/screenshot.png)
 
@@ -8,7 +8,10 @@
 
 - **待办管理**：添加、完成、重命名（双击标题）、编辑、删除、清除已完成；SQLite 持久化。
 - **自然语言时间**：截止时间和提醒都支持 `一分钟后`、`半小时后`、`三小时后`、`明天三点半`、`明早9点`、`明天 09:00`、`12-20`、`2026-12-20 09:30` 等写法，全角数字/标点自动转半角；点日历按钮可以月历选日期。
-- **排序**：默认按截止时间从近到远排列（已完成在后）；底栏可切换到「手动」，此时每行显示拖拽手柄（≡），拖动即可调整顺序；所有排序会持久化。
+- **待办置顶**：鼠标悬停待办行，点图钉按钮即可置顶/取消置顶；置顶任务始终排在列表最前（组内未完成在已完成前）。列表上方出现「置顶 N」栏，可独立控制置顶任务的排序：
+  - **截止日期**：按截止时间从近到远排列（无截止的在后）；
+  - **手动**：置顶行显示拖拽手柄（≡），可只在置顶组内拖动排序。
+- **排序**：普通任务默认按截止时间从近到远排列（已完成在后）；底栏可切换到「手动」，此时普通行显示拖拽手柄（≡），拖动即可调整顺序。置顶组与普通组的排序互不影响、拖拽不能跨组；所有排序会持久化。
 - **提醒**：到点后弹出提醒卡片并强制把窗口提到最前，可稍后 5 分钟 / 完成 / 关闭。
 - **托盘**：关闭按钮或 Alt+F4 隐藏到系统托盘；托盘菜单「显示/隐藏待办」「退出」，双击托盘图标切换窗口。
 - **窗口形态**：标题栏可切换 **置顶**（保持在其他窗口之上）/ **桌面**（贴桌面 + 透明透出背景）/ **固定**（禁止鼠标移动和缩放）；窗口位置、大小、模式自动保存。
@@ -19,7 +22,7 @@
 
 ## 直接下载使用（portable）
 
-1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 portable 包（例如 `MYTODOList-v0.1.0-portable.zip`）。
+1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 portable 包（例如 `MYTODOList-v0.1.2-portable.zip`）。
 2. 解压到任意**有写入权限**的目录（例如 `D:\Apps\MYTODOList`），双击 `appMYTODOList.exe` 即可运行。
 3. 程序为 portable 模式：数据保存在 exe 同目录的 `todo.db`、`settings.ini`、`todo.log` 中（解压目录里的 `portable.flag` 用于启用该模式）；不写安装信息，不需要管理员权限。
 
@@ -28,8 +31,8 @@
 ### 使用提示
 
 - 顶部输入框输入任务后按 Enter 回车直接添加；右侧 `+` 按钮同效；日历图标打开「添加待办」弹窗，可设置截止时间与提醒时间。
-- 待办行：左侧复选框完成；鼠标悬停出现编辑（铅笔）与删除（垃圾桶）按钮；在手动排序模式下右侧常显拖拽手柄（≡）。
-- 底栏右侧「排序：截止日期 / 手动」点击切换排序方式。
+- 待办行：左侧复选框完成；鼠标悬停出现图钉、编辑（铅笔）与删除（垃圾桶）按钮，已置顶的图钉常显高亮；在手动排序模式下对应行右侧常显拖拽手柄（≡）。
+- 有置顶任务时，筛选栏下方显示「置顶 N · 置顶排序：截止日期 / 手动」；底栏右侧「排序：截止日期 / 手动」只控制普通任务。
 - 窗口右下角 / 四边可拖动改大小；最小窗口 300×380。标题栏「固定」锁定后窗口不能拖动/缩放。
 - 关闭窗口不会退出程序，只会隐藏到托盘；从托盘菜单「退出」才真正结束进程。
 
@@ -39,7 +42,7 @@
 
 - **外观**：`跟随系统`（默认）/ `浅色` / `深色`。切换立即生效并保存到 `settings.ini` 的 `ui/theme`；选择「跟随系统」时，Windows 主题切换会实时跟随。
 - **开机自启动**：开启后写入当前用户的启动项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MYTODOList` 值，内容为当前 exe 的完整路径（不需要管理员权限）。开机启动后按正常方式显示窗口；移动程序目录后请重新打开一次该开关以更新路径。
-- 弹窗显示当前版本号（v0.1.0），点「完成」、按 Esc 或点击遮罩关闭。
+- 弹窗显示当前版本号（v0.1.2），点「完成」、按 Esc 或点击遮罩关闭。
 
 ![设置界面](docs/settings.png)
 
@@ -63,7 +66,8 @@ windeployqt --release --qmldir D:/path/to/MYTODOList/qml appMYTODOList.exe
 ## 自检
 
 ```bat
-appMYTODOList.exe --selftest                 :: 无界面自检：TimeParser 用例 + SQLite CRUD/排序
+appMYTODOList.exe --selftest                 :: 无界面自检：TimeParser 用例 + SQLite CRUD/置顶/分组排序
+appMYTODOList.exe --selftest --selftest-db=path\check.db :: 在指定数据库上自检（可用于旧库迁移验证）
 appMYTODOList.exe --smoke-test --wait-ms=1500 :: 启动后自动退出
 appMYTODOList.exe --shot=shot.png --wait-ms=1500 :: 启动后抓窗口截图并退出
 appMYTODOList.exe --open-settings                 :: 启动后直接打开设置弹窗（配合 --shot 截图）
@@ -78,8 +82,13 @@ src/platform/   WindowController(Win32 z-order/透明/锁定) / TrayController(�
 src/app/        AppController(QML 门面 Backend) / PluginManager
 qml/            Main.qml 及可复用组件（TaskRow / ScheduleField / HaloText / TaskEditor / SettingsDialog / CalendarPopup / Theme / FilterTab）
 examples/       extension-example 插件示例
-docs/           README 截图
+docs/           README 截图、v8 置顶功能路线图（Markdown + Excel）
 ```
+
+## 开发路线图
+
+- [v8：待办置顶与独立排序（Markdown 总结）](docs/路线图-v8-待办置顶与独立排序.md)
+- [v8：待办置顶与独立排序（Excel 原始路线图）](docs/任务路线图-待办小组件v8-待办置顶与独立排序.xlsx)
 
 ## 第三方组件与许可
 

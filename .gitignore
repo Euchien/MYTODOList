@@ -92,6 +92,7 @@ todo.log
 
 # Release/packaging artifacts
 *.xlsx
+!docs/*.xlsx
 /dist/
 /release/
 /importedcontent/

@@ -6,6 +6,7 @@ Item {
     property int itemId: -1
     property string itemTitle: ""
     property bool itemDone: false
+    property bool itemPinned: false
     property double itemDueAt: 0
     property double itemRemindAt: 0
     property bool editing: false
@@ -17,13 +18,14 @@ Item {
     readonly property bool overdue: !itemDone && itemDueAt > 0 && nowMs > itemDueAt
 
     // 所有任务共用同一居中文字列宽，复选框纵向对齐；长标题在列内省略
-    readonly property real textColWidth: Math.min(360, Math.max(40, width - 72))
+    readonly property real textColWidth: Math.min(300, Math.max(40, width - 72))
     readonly property real textColX: (width - textColWidth) / 2
 
     signal toggleRequested()
     signal deleteRequested()
     signal renameRequested(string newTitle)
     signal editRequested()
+    signal pinRequested()
     signal dragHandlePressed(real sceneX, real sceneY)
     signal dragHandleMoved(real sceneX, real sceneY)
     signal dragHandleReleased()
@@ -208,10 +210,38 @@ Item {
         }
     }
 
+    // 置顶按钮：悬停显示，已置顶时常显高亮
+    Rectangle {
+        id: pinBtn
+        anchors.right: deleteBtn.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 28
+        height: 28
+        radius: 4
+        color: pinMouse.containsMouse ? Theme.pressed : "transparent"
+        visible: root.hovered || root.itemPinned || pinMouse.containsMouse
+
+        Text {
+            anchors.centerIn: parent
+            text: root.itemPinned ? "" : ""
+            font.family: Backend.iconFont
+            font.pixelSize: 12
+            color: root.itemPinned ? Theme.accent : Theme.textSecondary
+        }
+
+        MouseArea {
+            id: pinMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.pinRequested()
+        }
+    }
+
     // 编辑按钮（悬停显示）：打开截止日期/提醒设置
     Rectangle {
         id: editBtn
-        anchors.right: deleteBtn.left
+        anchors.right: pinBtn.left
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28

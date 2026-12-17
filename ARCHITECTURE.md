@@ -34,8 +34,8 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
 
 | 文件 | 用途 |
 | --- | --- |
-| `todo.db` | SQLite 数据库（`tasks` 表：id/title/done/created_at/due_at/remind_at/reminded/sort_order） |
-| `settings.ini` | `window/geometry`、`window/pinMode`、`window/locked`、`ui/sortMode` |
+| `todo.db` | SQLite 数据库（`tasks` 表：id/title/done/created_at/due_at/remind_at/reminded/sort_order/pinned） |
+| `settings.ini` | `window/geometry`、`window/pinMode`、`window/locked`、`ui/sortMode`（普通组）、`ui/pinnedSortMode`（置顶组） |
 | `todo.log` | 运行日志 |
 
 ## 扩展点速查
@@ -45,14 +45,15 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
 - **窗口缩放/居中布局**：`Main.qml` 的 `uiScale`（min(width/368, height/580)，0.9–2.2）绑定到 `Theme.uiScale`；`scaledRoot` 统一 scale 整页；内容列宽 `contentWidth = min(width-28, 520)`；`TaskRow` 的标题/徽标以窗口中线居中（文字列 `textColWidth`）。
 - **叠字可读性**：界面文字用 `qml/HaloText.qml`（仅 glass 模式启用 Text.Outline）；输入文字靠 `Theme.inputBg` 的局部不透明度保证可读。
 - **改日期/提醒写法**：改 `src/core/TimeParser.cpp`（纯函数，截止与提醒共用 `parseImpl`，用 `--selftest` 回归）；输入行 UI 复用 `qml/ScheduleField.qml`。
-- **改排序规则**：改 `src/core/TaskStore.cpp` 的 `tasks()` 里的 SQL `ORDER BY`。
+- **改排序规则**：改 `src/core/TaskStore.cpp` 的 `taskLess()` 比较器（`tasks()` 读全表后用 `std::stable_sort` 排序）。排序键依次为：置顶优先（`pinned`）、未完成优先（`done`）、组内排序模式（置顶组取 `pinnedSortMode`，普通组取 `sortMode`；auto=截止日期优先且无截止在后，manual=`sort_order`）、`sortOrder`/`id` 兜底。
+- **改置顶/分组交互**：`AppController` 暴露 `setTaskPinned(id,bool)`、`pinnedSortMode` 属性、`setPinnedSortMode(mode)`、`setPinnedManualOrder(ids)`；`Main.qml` 的置顶栏、`startDrag/moveDrag/finishDrag` 按 `pinned+done` 分组启用与校验，拖拽结束调 `reorderTasks()` 只写 `sort_order`、不切换另一组排序模式。
 - **加窗口行为**：改 `src/platform/WindowController.cpp`。
 - **加任务字段/表结构**：`src/core/TaskStore.cpp`（建表 + `migrate()` 补列），并在 `src/api/TodoTypes.h` 与 QML 里同步。
 - **挂外部回调/插件**：实现 `TodoExtension`，编译成 `.dll` 放到 exe 旁的 `plugins/` 目录；或直接连接 `Backend` 的门面信号。
 
 ## 测试钩子
 
-- `--selftest`：无 GUI 自检（TimeParser 用例 + TaskStore CRUD/排序）
+- `--selftest [--selftest-db=<path>]`：无 GUI 自检（TimeParser 用例 + TaskStore CRUD/置顶/分组排序；`--selftest-db` 可指定数据库以验证旧库迁移）
 - `--smoke-test --wait-ms=<ms>`：启动后自动退出
 - `--shot=<png> --wait-ms=<ms>`：启动后抓窗口截图并退出
 - 环境变量 `TODO_WIDGET_DARK=1`：强制深色主题

@@ -17,11 +17,15 @@ public:
 
     bool isOpen() const;
 
-    QVariantList tasks(const QString &sortMode = QStringLiteral("auto")) const;
+    // 排序：置顶组始终在前；组内未完成在前；置顶组按 pinnedSortMode（截止日期/手动），
+    // 普通组按 sortMode。auto = 截止日期优先（无截止在后），manual = sort_order。
+    QVariantList tasks(const QString &sortMode = QStringLiteral("auto"),
+                       const QString &pinnedSortMode = QStringLiteral("auto")) const;
     TodoTask taskById(int id) const;
 
     int addTask(const QString &title, qint64 dueAt, qint64 remindAt);
     bool setTaskDone(int id, bool done);
+    bool setTaskPinned(int id, bool pinned);
     bool updateTitle(int id, const QString &title);
     bool updateSchedule(int id, qint64 dueAt, qint64 remindAt);
     bool removeTask(int id);

@@ -14,6 +14,7 @@ struct TodoTask {
     qint64 remindAt = 0;     // 提醒时间，毫秒时间戳；0 = 无
     bool reminded = false;
     int sortOrder = 0;       // 手动排序序号
+    bool pinned = false;     // 置顶：始终排在列表最前
 };
 
 Q_DECLARE_METATYPE(TodoTask)
