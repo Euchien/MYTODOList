@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(MYTODOList VERSION 0.1.2 LANGUAGES CXX)
+project(MYTODOList VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,6 +64,15 @@ qt_add_qml_module(appMYTODOList
         qml/CalendarView.qml
         qml/DailyRoutineDialog.qml
         qml/DailyTaskDialog.qml
+    )
+
+# 内置字体：桌面模式（Apple 风）使用 Noto Sans SC 可变字体，随 exe 资源一起分发，保证跨机器排版一致。
+# OFL 许可文本一并放入资源；分发包的 licenses/ 下也会带一份。
+qt_add_resources(appMYTODOList "appfonts"
+    PREFIX "/"
+    FILES
+        assets/fonts/NotoSansSC-VF.ttf
+        assets/fonts/OFL.txt
 )
 
 target_include_directories(appMYTODOList PRIVATE src)

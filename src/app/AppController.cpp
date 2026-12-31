@@ -52,11 +52,23 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     qRegisterMetaType<DailyRoutine>("DailyRoutine");
     qRegisterMetaType<DailyTask>("DailyTask");
 
+    // 内置字体：Noto Sans SC 可变字体（SIL OFL 1.1）编译进 Qt 资源，先注册再挑字族。
+    // 这样桌面模式在任何 Windows 机器上都能用同一款字体，不依赖系统是否安装。
+    const int bundledFontId = QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/NotoSansSC-VF.ttf"));
+    const QStringList bundledFamilies = QFontDatabase::applicationFontFamilies(bundledFontId);
+    qInfo() << "bundled font: id=" << bundledFontId << "families=" << bundledFamilies;
+
     m_uiFont = pickFont({"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI"});
-    // 桌面模式（glass）：借鉴 Apple 系统字体的观感。Windows 上优先使用已安装的 SF Pro / 苹方，
-    // 否则退回 Noto Sans SC（与思源黑体同源，中文干净现代）、MiSans、HarmonyOS Sans，最后微软雅黑 UI。
-    m_desktopFont = pickFont({"SF Pro Text", "SF Pro Display", "PingFang SC", "Noto Sans SC", "MiSans",
-                              "HarmonyOS Sans SC", "Microsoft YaHei UI"});
+    // 桌面模式（glass）：借鉴 Apple 系统字体的观感。优先使用随包内置的 Noto Sans SC（与思源黑体同源，
+    // 中文干净现代，带 100–900 可变字重）；万一资源加载失败，再依次退回本机 SF Pro / 苹方 / MiSans 等。
+    QStringList desktopCandidates;
+    if (!bundledFamilies.isEmpty())
+        desktopCandidates << bundledFamilies.constFirst();
+    desktopCandidates << QStringLiteral("Noto Sans SC") << QStringLiteral("SF Pro Text")
+                      << QStringLiteral("SF Pro Display") << QStringLiteral("PingFang SC")
+                      << QStringLiteral("MiSans") << QStringLiteral("HarmonyOS Sans SC")
+                      << QStringLiteral("Microsoft YaHei UI");
+    m_desktopFont = pickFont(desktopCandidates);
     m_iconFont = pickFont({"Segoe Fluent Icons", "Segoe MDL2 Assets"});
     qInfo() << "ui fonts:" << m_uiFont << "| desktop:" << m_desktopFont << "| icons:" << m_iconFont;
 

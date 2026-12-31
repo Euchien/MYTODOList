@@ -30,7 +30,7 @@
 - **排序**：普通任务默认按截止时间从近到远排列（已完成在后）；底栏可切换到「手动」，此时普通行显示拖拽手柄（≡），拖动即可调整顺序。置顶组与普通组的排序互不影响、拖拽不能跨组；所有排序会持久化。
 - **托盘**：关闭按钮或 Alt+F4 隐藏到系统托盘；托盘菜单「显示/隐藏待办」「退出」，双击托盘图标切换窗口。
 - **窗口形态**：标题栏可切换 **置顶**（保持在其他窗口之上）/ **桌面**（贴桌面 + 透明透出背景）/ **固定**（禁止鼠标移动和缩放）；窗口位置、大小、模式自动保存。
-- **桌面透明模式**：不使用 Windows 不透明 Acrylic 材质，而是每像素 alpha 直接透出桌面；采用借鉴 Apple 的「奶白 / 烟黑」半透明渐变材质 + 大圆角卡片，文字使用本机最接近 SF Pro / 苹方的字体栈（SF Pro → PingFang SC → Noto Sans SC → …）与字号 / 字重层级，不再整体加粗描边。详见 [桌面模式视觉改造说明](docs/设计-v10-桌面模式Apple风.md)。
+- **桌面透明模式**：不使用 Windows 不透明 Acrylic 材质，而是每像素 alpha 直接透出桌面；采用借鉴 Apple 的「奶白 / 烟黑」半透明渐变材质 + 大圆角卡片，桌面模式优先使用**随 exe 内置的 Noto Sans SC 可变字体**（SIL OFL 1.1，不依赖本机是否安装；加载失败才回退 SF Pro / 苹方 / MiSans / 雅黑 UI）与字号 / 字重层级，不再整体加粗描边。详见 [桌面模式视觉改造说明](docs/设计-v10-桌面模式Apple风.md)。
 - **响应式缩放**：窗口拖动改变大小时，字号、行高、输入框、弹窗按比例缩放；待办列表与输入区水平居中，列表从第一条开始显示。
 - **设置**：标题栏齿轮按钮打开设置弹窗，可切换外观（跟随系统 / 浅色 / 深色）与开机自启动，并显示版本号。
 - **可扩展**：`src/api/TodoExtension.h` 插件接口 + `src/api/TodoTypes.h`；另附 [ARCHITECTURE.md](ARCHITECTURE.md)、[EXTENSIONS.md](EXTENSIONS.md) 与示例插件 `examples/extension-example/`。
@@ -39,7 +39,7 @@
 
 仅当标题栏切到「桌面」时生效；「普通 / 置顶」仍是原来的 Win11 Fluent 外观（普通模式截图前后逐像素一致）。
 
-- **字体族自动切换**：普通 / 置顶用 `Segoe UI Variable Text`；桌面模式按 `SF Pro Text / SF Pro Display → PingFang SC → Noto Sans SC → MiSans → HarmonyOS Sans SC → Microsoft YaHei UI` 顺序取本机已安装的第一款（开发机实测为 **Noto Sans SC**）。`Backend.uiFont` 随 `glassChanged` 发通知，切到桌面模式时全界面即时重排。
+- **字体族自动切换**：普通 / 置顶用 `Segoe UI Variable Text`；桌面模式优先用**内置的 Noto Sans SC 可变字体**（`assets/fonts/NotoSansSC-VF.ttf`，16.95 MiB，SIL OFL 1.1，以 Qt 资源编进 exe，运行时由 `QFontDatabase::addApplicationFont(":/assets/fonts/NotoSansSC-VF.ttf")` 注册），所以任意 Windows 机器上的排版一致；仅当资源加载失败时才依次回退 `SF Pro Text / SF Pro Display → PingFang SC → MiSans → HarmonyOS Sans SC → Microsoft YaHei UI`。`Backend.uiFont` 随 `glassChanged` 发通知，切到桌面模式时全界面即时重排。启动日志会打印 `bundled font: id= ... families= QList("Noto Sans SC", ...)` 与 `ui fonts: ... desktop: "Noto Sans SC"`。
 - **字号 / 字重层级**（设计基准 1×，随 `uiScale` 整体缩放）：
 
 | 角色 | 字号 (px) | 字重 | 说明 |
@@ -54,9 +54,16 @@
 - **不再整体加粗 + 白色描边**：旧版桌面模式所有文字 `Bold + Text.Outline`；现在取消描边与强制加粗，材质改为上方约 85% → 下方约 78% 的纵向渐变（浅色奶白、深色烟黑），保留壁纸色彩但不与文字抢对比。
 - **形与色**：卡片圆角 22、弹窗 20（QML 自绘，DWM 不再按系统小圆角裁剪）；视图切换改为胶囊分段控件（半透明轨道 + 白色选中浮片）；复选框为圆形；`+` 为系统蓝圆形主按钮；提醒卡片与弹窗按钮为胶囊形；强调色浅色 `#0066D6`、深色 `#64D2FF`，正文 `#1D1D1F` / `#F5F5F7`。
 
+## v0.2.0 更新（2027-01-01）
+
+- 版本号升至 **0.2.0**；把 v9（待办 / 今日 / 日历三视图、每日固定日程、每日重复待办、固定日程提醒）与 v10（桌面模式 Apple 风排版与材质）合并发布。
+- **内置字体**：Noto Sans SC 可变字体（SIL OFL 1.1）随 exe 分发，桌面模式不再依赖系统安装的字体；字体文件与许可在 `assets/fonts/`，发布包含 `licenses/NotoSansSC-OFL.txt`。
+- **便携包**：`MYTODOList-v0.2.0-portable.zip`。exe 约 20.5 MB（内嵌 QML 与字体）；Qt 运行时用 windeployqt 常规部署（**本轮没有手工裁剪 Qt 库 / 样式**），另附 MSVC x64 运行库。
+- 完整变更、验证与包校验值：[发布说明 v0.2.0](docs/发布说明-v0.2.0.md)。
+
 ## 直接下载使用（portable）
 
-1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 portable 包（例如 `MYTODOList-v0.1.2-portable.zip`）。
+1. 打开本仓库的 [Releases](../../releases) 页面，下载最新 portable 包（`MYTODOList-v0.2.0-portable.zip`）。
 2. 解压到任意**有写入权限**的目录（例如 `D:\Apps\MYTODOList`），双击 `appMYTODOList.exe` 即可运行。
 3. 程序为 portable 模式：数据保存在 exe 同目录的 `todo.db`、`settings.ini`、`todo.log` 中（解压目录里的 `portable.flag` 用于启用该模式）；不写安装信息，不需要管理员权限。
 
@@ -79,7 +86,7 @@
 
 - **外观**：`跟随系统`（默认）/ `浅色` / `深色`。切换立即生效并保存到 `settings.ini` 的 `ui/theme`；选择「跟随系统」时，Windows 主题切换会实时跟随。
 - **开机自启动**：开启后写入当前用户的启动项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MYTODOList` 值，内容为当前 exe 的完整路径（不需要管理员权限）。开机启动后按正常方式显示窗口；移动程序目录后请重新打开一次该开关以更新路径。
-- 弹窗显示当前版本号（v0.1.2），点「完成」、按 Esc 或点击遮罩关闭。
+- 弹窗显示当前版本号（v0.2.0），点「完成」、按 Esc 或点击遮罩关闭。
 
 ![设置界面](docs/settings.png)
 
@@ -118,6 +125,7 @@ src/core/       TaskStore(SQLite 任务) / DailyStore(固定日程与每日重�
 src/platform/   WindowController(Win32 z-order/透明/锁定) / TrayController(托盘) / StartupManager(开机自启动注册表)
 src/app/        AppController(QML 门面 Backend) / PluginManager
 qml/            Main.qml 及可复用组件（TaskRow / ScheduleField / HaloText / TaskEditor / SettingsDialog / CalendarPopup / Theme / FilterTab / TodayView / CalendarView / DailyRoutineDialog / DailyTaskDialog）
+assets/fonts/   内置字体 NotoSansSC-VF.ttf（SIL OFL 1.1）、OFL.txt、来源说明
 examples/       extension-example 插件示例
 docs/           README 截图（含 desktop-dark.png）、v8 / v9 路线图（Markdown + Excel）、桌面模式设计说明
 ```
@@ -129,17 +137,20 @@ docs/           README 截图（含 desktop-dark.png）、v8 / v9 路线图（Ma
 - [v9：日历视图、今日任务模式与每日重复待办（Markdown 总结）](docs/路线图-v9-日历视图-今日模式与每日重复任务.md)
 - [v9：日历视图、今日任务模式与每日重复待办（Excel 原始路线图）](docs/任务路线图-待办小组件v9-日历视图与每日固定日程.xlsx)
 - [桌面模式视觉改造：借鉴 Apple 的排版与材质（设计说明）](docs/设计-v10-桌面模式Apple风.md)
+- [v0.2.0 发布说明](docs/发布说明-v0.2.0.md)
 
 ## 第三方组件与许可
 
 - 本项目源码采用 **PolyForm Noncommercial License 1.0.0**（仅限非商业用途，禁止商业使用），见 [LICENSE](LICENSE)。商业使用需另行取得作者书面许可。
 - 分发包内包含 Qt 6 动态链接库与相关插件，Qt 版权归 The Qt Company Ltd. 及其贡献者所有，按 **LGPL v3**（或 GPL v3，取决于具体模块）授权。Qt 许可说明：https://www.qt.io/licensing/ ；LGPL v3：https://www.gnu.org/licenses/lgpl-3.0.html 。本程序动态链接 Qt，未修改 Qt 代码；如需替换 Qt DLL，直接覆盖包内同名 DLL 即可（允许重新链接）。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+- 内置字体 **Noto Sans SC**（变体 `NotoSansSC-VF.ttf`，Copyright 2014–2021 Adobe，Reserved Font Name 'Source'）按 **SIL Open Font License 1.1** 分发，许可原文见 `assets/fonts/OFL.txt` 与分发包 `licenses/NotoSansSC-OFL.txt`；详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 已知限制
 
 - 仅支持 Windows x64。
 - 自然语言日期解析覆盖相对时间、中文日期/时间、星期与常见绝对格式，复杂句子可能无法解析；解析失败会提示格式错误。
 - 桌面透明模式是纯每像素透明（非系统模糊）；浅色 / 深色分别用更实的奶白 / 烟黑半透明渐变材质保证文字可读，壁纸很花时观感仍会因壁纸而异。
+- 便携包使用 windeployqt 常规部署，包含未在界面中用到的 Qt Controls 样式与调试插件（v0.2.0 未做手工裁剪，优先保证不漏库）；包体积因此大于理论最小值（具体大小见 Release 资产说明）。
 - 固定日程只支持「每天」重复的固定时间段，暂不支持工作日、每周几、每月、农历等规则；固定日程不参与完成打勾。
 - 每日重复待办只在「今日」视图显示与勾选，暂不进入日历、待办列表与提醒；只保留按日期完成记录，暂不做连续天数统计。
 - 「今日」只按系统当天日期统计，不支持查看任意日期的今日列表；跨午夜后页面最迟一分钟内自动刷新。

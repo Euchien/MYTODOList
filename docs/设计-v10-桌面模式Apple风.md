@@ -1,7 +1,7 @@
 # 桌面模式视觉改造 —— 借鉴 Apple 的排版与材质（v10 设计说明）
 
 - 日期：2027-01-01
-- 版本：0.1.2（未升版本、未推送）
+- 版本：v0.2.0 发布（本设计先落在 0.1.2 工作区，随后随 0.2.0 发布；v0.2.0 补齐了字体内置）
 - 范围：**仅 `pinMode == 2`「桌面」模式**（`Theme.glass == true`）。「普通 / 置顶 / 固定」的 Fluent 外观不动。
 - 成果：`docs/screenshot.png`（浅色）、`docs/desktop-dark.png`（深色）、`docs/today.png`、`docs/calendar.png` 均为新界面实拍。
 
@@ -27,15 +27,17 @@ Apple（macOS 小组件 / iOS 提醒事项）的做法相反：**材质负责可
 | 窗口形态 | 字族（按本机已安装顺序取第一款） |
 | --- | --- |
 | 普通 / 置顶（`glass == false`） | `Segoe UI Variable Text` → `Segoe UI Variable` → `Segoe UI` → `Microsoft YaHei UI` |
-| 桌面（`glass == true`） | `SF Pro Text` → `SF Pro Display` → `PingFang SC` → `Noto Sans SC` → `MiSans` → `HarmonyOS Sans SC` → `Microsoft YaHei UI` |
+| 桌面（`glass == true`） | **内置 `Noto Sans SC`（随 exe 编译）** → `SF Pro Text` → `SF Pro Display` → `PingFang SC` → `MiSans` → `HarmonyOS Sans SC` → `Microsoft YaHei UI` |
 
-开发机实测日志：
+**v0.2.0 起字体已随包内置**（见 `assets/fonts/NotoSansSC-VF.ttf` 与第 7 节）。实测启动日志：
 
 ```
+bundled font: id= 0 families= QList("Noto Sans SC", "Noto Sans SC Thin", ..., "Noto Sans SC Black", ...)
 ui fonts: "Segoe UI Variable Text" | desktop: "Noto Sans SC" | icons: "Segoe Fluent Icons"
 ```
 
-- 若机器装过 SF Pro 或苹方（如设计师机器 / 黑苹果），桌面模式会直接用它们；普通 Windows 上退回 `Noto Sans SC`（思源黑体同源，中文干净、几何感接近苹方，且本机带 100–900 字重），再没有才用微软雅黑 UI。
+- 桌面字族候选顺序把**内置字族放第一位**，所以任何 Windows 机器都先用内置 Noto Sans SC，排版一致；仅当字体资源加载失败时才依次回退本机 SF Pro / 苹方 / MiSans / HarmonyOS Sans / 微软雅黑 UI。普通 / 置顶模式仍用系统的 `Segoe UI Variable Text`（Fluent 风格属于 Windows 11 本身）。
+- Noto Sans SC 与思源黑体同源（Copyright 2014–2021 Adobe，Reserved Font Name 'Source'），中文干净、几何感接近苹方，且是 100–900 可变字体，一款文件覆盖全部字重；OFL 1.1 允许随软件分发（随附 `assets/fonts/OFL.txt` 与分发包 `licenses/NotoSansSC-OFL.txt`）。
 - 图标字体仍是 `Segoe Fluent Icons`（线性图标，风格不冲突）。
 - 中文不强行套 SF Pro：SF 不含 CJK，强行西文字体只会让中文回退到雅黑，反倒混杂。桌面模式统一用一款覆盖中西文的字族，混排更整。
 
@@ -119,6 +121,6 @@ ui fonts: "Segoe UI Variable Text" | desktop: "Noto Sans SC" | icons: "Segoe Flu
 
 ## 7. 未做 / 后续可选项
 
-- 未随包内置字体：目前依赖系统已装的 Noto Sans SC（开发机）或回退雅黑 UI。若要跨机器绝对一致，可考虑打包 Inter / 思源黑体子集（体积与许可需另评估）。
-- 未改普通 / 置顶模式；未改版本号；未推送。
+- **字体已内置（v0.2.0 补齐）**：`assets/fonts/NotoSansSC-VF.ttf`（16.95 MiB，SIL OFL 1.1）以 `qt_add_resources(appfonts ...)` 编译进 exe，构造时 `QFontDatabase::addApplicationFont(":/assets/fonts/NotoSansSC-VF.ttf")` 注册，桌面模式不再依赖目标机器是否安装该字体；代价是 exe 从约 1.4 MB 增至约 20.5 MB。普通 / 置顶仍用系统 Segoe UI Variable，图标仍用系统 Segoe Fluent Icons（微软专有，不随包分发）。
+- 未改普通 / 置顶模式；v0.2.0 已升版本并发布（实测、包内容与校验值见 `docs/发布说明-v0.2.0.md`）。
 - 未新增「字体大小 / 字体族」设置项；当前由窗口形态自动切换。
