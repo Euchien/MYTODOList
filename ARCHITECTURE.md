@@ -33,7 +33,7 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
 - **日历**：`CalendarView.rebuild()` 调 `Backend.tasksBetween(42 天起止毫秒)` 与 `Backend.routines()`；待办按 `due_at` 的本地日期落到月历格，已启用的固定日程每天出现；点击日期更新「当日安排」；点击待办发 `taskEditRequested` 交回 `Main.qml` 打开 `TaskEditor`。
 - **每日固定日程**：`DailyRoutineDialog` 增删改 / 启停 `daily_routines`；`ReminderService` 每 15s 调 `DailyStore::takeDueRoutineReminders(now)`，在开始时间起的 30 分钟宽限窗口内触发并写 `reminded_date`，发 `routineReminderTriggered(id,title,startMinute)` → `AppController` 转发 → QML `enqueueRoutineReminder()` 进提醒队列；固定日程提醒卡片只有「知道了」（`dismissReminder()`）；任务提醒逻辑不变。
 - **提醒**：`ReminderService` 每 15s 调 `TaskStore::takeDueReminders()` → 发 `reminderTriggered` → `AppController` 转发给 QML（弹提醒卡片）和插件（`onReminderDue`）。
-- **窗口**：`WindowController` 用 Win32 `SetWindowPos` 管 z-order（0 普通 / 1 置顶 / 2 贴桌面），`pinMode==2` 时不做系统材质，只靠 QQuickWindow 每像素 alpha 透出桌面（Theme.glass 配色）；`locked` 为真时 `startMove/startResize` 直接返回 false。
+- **窗口**：`WindowController` 用 Win32 `SetWindowPos` 管 z-order（0 普通 / 1 置顶 / 2 贴桌面），`pinMode==2` 时不做系统材质，只靠 QQuickWindow 每像素 alpha 透出桌面（Theme.glass 配色）；DWM 窗口圆角统一设为 `DWMWCP_DONOTROUND`，圆角由 QML 卡片自绘（桌面模式 22px）。`locked` 为真时 `startMove/startResize` 直接返回 false。
 - **托盘**：`TrayController` 发 `toggleRequested` / `quitRequested`，`AppController` 负责显示/隐藏窗口与退出；窗口 `onClosing` 调 `Backend.handleCloseRequest()`，有托盘时隐藏到托盘。
 
 ## 数据与配置文件（都在项目目录）
@@ -46,10 +46,11 @@ src/app/AppController        装配模块、转发调用、暴露稳定 Q_PROPER
 
 ## 扩展点速查
 
-- **改主题/配色**：编辑 `qml/Theme.qml` 的颜色 token（含 `glass` 透明配色与 `textHalo` 描边色）；外观模式 `ui/theme = system|light|dark` 由 `SettingsDialog.qml` → `Backend.setThemeMode()` 持久化，`AppController::darkMode()` 统一裁决。
+- **改主题/配色**：编辑 `qml/Theme.qml` 的颜色 token：普通模式为 Fluent 配色，`glass` 分支为桌面模式的 Apple 风中性与系统蓝（`surfaceTop/surfaceBottom` 材质渐变、`glassFill/glassFillHover` 半透明填充、`glassSegment` 分段控件选中浮片、`textPrimary/textSecondary/textDisabled`、`accent`、`divider` 等）；外观模式 `ui/theme = system|light|dark` 由 `SettingsDialog.qml` → `Backend.setThemeMode()` 持久化，`AppController::darkMode()` 统一裁决。
 - **设置与开机自启动**：`qml/SettingsDialog.qml`（标题栏齿轮打开）调用 `Backend.setAutostartEnabled()`；`src/platform/StartupManager.cpp` 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MYTODOList` 值（路径含空格自动加引号，读取时校验是否指向当前 exe）。
 - **窗口缩放/居中布局**：`Main.qml` 的 `uiScale`（min(width/368, height/580)，0.9–2.2）绑定到 `Theme.uiScale`；`scaledRoot` 统一 scale 整页；内容列宽 `contentWidth = min(width-28, 520)`；`TaskRow` 的标题/徽标以窗口中线居中（文字列 `textColWidth`）。
-- **叠字可读性**：界面文字用 `qml/HaloText.qml`（仅 glass 模式启用 Text.Outline）；输入文字靠 `Theme.inputBg` 的局部不透明度保证可读。
+- **桌面模式排版 / 字体**：`AppController` 在构造时挑两套字体——普通模式 `uiFont = Segoe UI Variable Text…`，桌面模式 `desktopFont = SF Pro Text/Display → PingFang SC → Noto Sans SC → MiSans → HarmonyOS Sans SC → Microsoft YaHei UI` 中本机第一款。`uiFont()` 按 `m_window->glass()` 返回，Q_PROPERTY 以 `glassChanged` 为 NOTIFY，因此切到桌面模式时所有 `font.family: Backend.uiFont` 绑定即时重排；启动日志有 `ui fonts: ... | desktop: ... | icons: ...`。
+- **叠字可读性**：`qml/HaloText.qml` 仍是统一文字基类，但已不再描边或强制加粗（`style: Text.Normal`）；桌面模式靠 `surfaceTop→surfaceBottom` 的奶白/烟黑半透明渐变材质 + 字号/字重层级（见 README 的表）保证可读。新增文字优先用 `HaloText`，并按语义显式写 `font.pixelSize` / `font.weight`，不要再用 `Theme.glass ? Font.Bold`。
 - **改日期/提醒写法**：改 `src/core/TimeParser.cpp`（纯函数，截止与提醒共用 `parseImpl`，用 `--selftest` 回归）；每日固定日程的时刻解析走 `TimeParser::parseTimeOfDay(text, allowEndOfDay)`（支持 HH:mm、H点、八点、早上8点、下午3点半，结束时间 24:00→1440）。输入行 UI 复用 `qml/ScheduleField.qml`。
 - **改排序规则**：改 `src/core/TaskStore.cpp` 的 `taskLess()` 比较器（`tasks()` 读全表后用 `std::stable_sort` 排序）。排序键依次为：置顶优先（`pinned`）、未完成优先（`done`）、组内排序模式（置顶组取 `pinnedSortMode`，普通组取 `sortMode`；auto=截止日期优先且无截止在后，manual=`sort_order`）、`sortOrder`/`id` 兜底。
 - **改置顶/分组交互**：`AppController` 暴露 `setTaskPinned(id,bool)`、`pinnedSortMode` 属性、`setPinnedSortMode(mode)`、`setPinnedManualOrder(ids)`；`Main.qml` 的置顶栏、`startDrag/moveDrag/finishDrag` 按 `pinned+done` 分组启用与校验，拖拽结束调 `reorderTasks()` 只写 `sort_order`、不切换另一组排序模式。

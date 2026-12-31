@@ -28,7 +28,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.glass ? 8 : Theme.radius
+        radius: Theme.glass ? 22 : Theme.radius
         color: "#99000000"
     }
 
@@ -44,7 +44,7 @@ Item {
         width: Math.min(parent.width - 48, 340)
         height: contentCol.implicitHeight + 40
         anchors.centerIn: parent
-        radius: 8
+        radius: Theme.glass ? 20 : 8
         color: Theme.dialogSurface
         border.width: 1
         border.color: Theme.border
@@ -66,15 +66,17 @@ Item {
             HaloText {
                 text: "设置"
                 font.family: Backend.uiFont
-                font.pixelSize: 15
-                font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                font.pixelSize: Theme.glass ? 17 : 15
+                font.weight: Font.DemiBold
+                font.letterSpacing: Theme.glass ? -0.1 : 0
                 color: Theme.textPrimary
             }
 
             HaloText {
                 text: "外观"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
+                font.weight: Theme.glass ? Font.Medium : Font.Normal
                 color: Theme.textSecondary
             }
 
@@ -91,20 +93,21 @@ Item {
                             id: modeBtn
                             width: (parent.width - 12) / 3
                             height: 32
-                            radius: 4
+                            radius: Theme.glass ? 16 : 4
                             readonly property string modeName: ["system", "light", "dark"][index]
                             readonly property bool selected: Backend.themeMode === modeName
                             color: selected ? Theme.accent
-                                           : (modeMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
-                            border.width: 1
+                                           : (Theme.glass ? (modeMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                                          : (modeMouse.containsMouse ? Theme.hover : Theme.surfaceAlt))
+                            border.width: Theme.glass ? 0 : 1
                             border.color: selected ? Theme.accent : Theme.controlBorder
 
                             HaloText {
                                 anchors.centerIn: parent
                                 text: ["跟随系统", "浅色", "深色"][index]
                                 font.family: Backend.uiFont
-                                font.pixelSize: 12
-                                font.weight: Theme.glass ? Font.Bold
+                                font.pixelSize: Theme.glass ? 13 : 12
+                                font.weight: Theme.glass ? (modeBtn.selected ? Font.DemiBold : Font.Medium)
                                                          : (modeBtn.selected ? Font.DemiBold : Font.Normal)
                                 color: modeBtn.selected ? Theme.accentText : Theme.textPrimary
                             }
@@ -127,7 +130,7 @@ Item {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: Theme.border
+                color: Theme.divider
             }
 
             Item {
@@ -142,14 +145,15 @@ Item {
                     HaloText {
                         text: "开机自启动"
                         font.family: Backend.uiFont
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.glass ? 15 : 13
+                        font.weight: Theme.glass ? Font.Medium : Font.Normal
                         color: Theme.textPrimary
                     }
 
                     HaloText {
                         text: "开机后自动启动并显示窗口"
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.glass ? 12 : 11
                         color: Theme.textSecondary
                     }
                 }
@@ -190,7 +194,7 @@ Item {
             HaloText {
                 text: "版本 " + Backend.appVersion
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.textSecondary
             }
 
@@ -213,7 +217,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 64
                     height: 30
-                    radius: 4
+                    radius: Theme.glass ? 15 : 4
                     color: okMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
 
                     HaloText {
@@ -221,6 +225,7 @@ Item {
                         text: "完成"
                         font.family: Backend.uiFont
                         font.pixelSize: 13
+                        font.weight: Theme.glass ? Font.DemiBold : Font.Normal
                         color: Theme.accentText
                     }
 

@@ -227,7 +227,9 @@ void WindowController::applyBackdrop()
         return;
 
     const bool on = (m_pinMode == 2);
-    const int corner = on ? 2 : 1; // DWMWCP_ROUND / DWMWCP_DONOTROUND
+    // 圆角统一由 QML 卡片自绘（桌面模式为 22px 的大圆角）。若交给 DWM 按系统固定半径裁剪，
+    // 会先把窗口切成小圆角，QML 的大圆角就看不出来；因此始终 DWMWCP_DONOTROUND。
+    const int corner = 1; // DWMWCP_DONOTROUND
     DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
 
     if (on) {

@@ -96,7 +96,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.glass ? 8 : Theme.radius
+        radius: Theme.glass ? 22 : Theme.radius
         color: "#99000000"
     }
 
@@ -112,7 +112,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 340)
         height: Math.min(parent.height - 32, 440)
-        radius: 8
+        radius: Theme.glass ? 20 : 8
         color: Theme.dialogSurface
         border.width: 1
         border.color: Theme.border
@@ -146,8 +146,9 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "每日重复待办"
                         font.family: Backend.uiFont
-                        font.pixelSize: 15
-                        font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                        font.pixelSize: Theme.glass ? 17 : 15
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: Theme.glass ? -0.1 : 0
                         color: Theme.textPrimary
                     }
 
@@ -179,7 +180,7 @@ Item {
                     width: parent.width
                     text: "每天出现在「今日」视图中，当天可打勾，次日自动重置；删除会同时清掉它的完成记录。"
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
                     color: Theme.textSecondary
                     wrapMode: Text.Wrap
                 }
@@ -218,7 +219,7 @@ Item {
                                 delegate: Rectangle {
                                     width: taskCol.width
                                     height: 36
-                                    radius: 4
+                                    radius: Theme.glass ? 10 : 4
                                     color: modelData.id === root.editingId ? Theme.hover : "transparent"
 
                                     HaloText {
@@ -228,7 +229,8 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.title
                                         font.family: Backend.uiFont
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.glass ? 14 : 12
+                                        font.weight: Theme.glass ? Font.Medium : Font.Normal
                                         color: modelData.enabled ? Theme.textPrimary : Theme.textDisabled
                                         elide: Text.ElideRight
                                     }
@@ -266,7 +268,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 24
                                         height: 24
-                                        radius: 4
+                                        radius: Theme.glass ? 12 : 4
                                         color: editMouse.containsMouse ? Theme.pressed : "transparent"
                                         Text {
                                             anchors.centerIn: parent
@@ -290,7 +292,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 24
                                         height: 24
-                                        radius: 4
+                                        radius: Theme.glass ? 12 : 4
                                         color: delMouse.containsMouse ? Theme.pressed : "transparent"
                                         Text {
                                             anchors.centerIn: parent
@@ -316,31 +318,31 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: Theme.border
+                    color: Theme.divider
                 }
 
                 HaloText {
                     text: root.editingId > 0 ? "编辑每日任务" : "新建每日任务"
                     font.family: Backend.uiFont
-                    font.pixelSize: 12
-                    font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                    font.pixelSize: Theme.glass ? 14 : 12
+                    font.weight: Font.DemiBold
                     color: Theme.textPrimary
                 }
 
                 HaloText {
                     text: "标题"
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
                     color: Theme.textSecondary
                 }
 
                 Rectangle {
                     width: parent.width
                     height: 34
-                    radius: 4
+                    radius: Theme.glass ? 10 : 4
                     color: Theme.inputBg
                     border.width: 1
-                    border.color: titleInput.activeFocus ? Theme.accent : Theme.controlBorder
+                    border.color: titleInput.activeFocus ? Theme.accent : (Theme.glass ? Theme.divider : Theme.controlBorder)
 
                     TextInput {
                         id: titleInput
@@ -349,7 +351,7 @@ Item {
                         anchors.rightMargin: 8
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Backend.uiFont
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.glass ? 15 : 13
                         color: Theme.textPrimary
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.accentText
@@ -363,7 +365,7 @@ Item {
                     visible: text.length > 0
                     text: root.errorText
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
                     color: Theme.danger
                     wrapMode: Text.Wrap
                 }
@@ -378,7 +380,8 @@ Item {
                         visible: root.editingId > 0
                         text: "取消编辑"
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.glass ? 13 : 11
+                        font.weight: Theme.glass ? Font.Medium : Font.Normal
                         color: Theme.accent
 
                         MouseArea {
@@ -394,15 +397,15 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 68
                         height: 30
-                        radius: 4
+                        radius: Theme.glass ? 15 : 4
                         color: saveMouse.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent
 
                         HaloText {
                             anchors.centerIn: parent
                             text: root.editingId > 0 ? "保存" : "新建"
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
-                            font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Font.DemiBold
                             color: Theme.accentText
                         }
 
@@ -423,7 +426,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         z: 10
-        radius: Theme.glass ? 8 : Theme.radius
+        radius: Theme.glass ? 22 : Theme.radius
         visible: root.pendingDeleteId > 0
         color: "#66000000"
 
@@ -437,7 +440,7 @@ Item {
             anchors.centerIn: parent
             width: Math.min(parent.width - 56, 280)
             height: 128
-            radius: 8
+            radius: Theme.glass ? 20 : 8
             color: Theme.dialogSurface
             border.width: 1
             border.color: Theme.border
@@ -451,8 +454,8 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "删除每日重复待办？"
                     font.family: Backend.uiFont
-                    font.pixelSize: 13
-                    font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                    font.pixelSize: Theme.glass ? 17 : 13
+                    font.weight: Font.DemiBold
                     color: Theme.textPrimary
                 }
 
@@ -461,7 +464,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: root.pendingDeleteTitle
                     font.family: Backend.uiFont
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.glass ? 13 : 12
                     color: Theme.textSecondary
                     elide: Text.ElideRight
                 }
@@ -471,7 +474,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: "完成记录也会一并删除"
                     font.family: Backend.uiFont
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.glass ? 12 : 10
                     color: Theme.textDisabled
                 }
 
@@ -482,16 +485,18 @@ Item {
                     Rectangle {
                         width: 76
                         height: 30
-                        radius: 4
-                        color: cancelDelMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                        border.width: 1
+                        radius: Theme.glass ? 15 : 4
+                        color: Theme.glass ? (cancelDelMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                           : (cancelDelMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+                        border.width: Theme.glass ? 0 : 1
                         border.color: Theme.controlBorder
 
                         HaloText {
                             anchors.centerIn: parent
                             text: "取消"
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: Theme.textPrimary
                         }
 
@@ -507,14 +512,15 @@ Item {
                     Rectangle {
                         width: 76
                         height: 30
-                        radius: 4
+                        radius: Theme.glass ? 15 : 4
                         color: doDelMouse.containsMouse ? Qt.lighter("#C42B1C", 1.1) : "#C42B1C"
 
                         HaloText {
                             anchors.centerIn: parent
                             text: "删除"
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.DemiBold : Font.Normal
                             color: "#FFFFFF"
                         }
 

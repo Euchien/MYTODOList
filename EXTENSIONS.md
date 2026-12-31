@@ -2,16 +2,19 @@
 
 ## 方式一：改主题（QML）
 
-`qml/Theme.qml` 是唯一的配色入口：
+`qml/Theme.qml` 是唯一的配色 / 材质入口（普通模式 Fluent 配色；`glass` 桌面模式为 Apple 风 token）：
 
 ```qml
-readonly property color accent: dark ? "#60CDFF" : "#005FB8"
-readonly property color surface: glass ? ... : ...
+readonly property color accent: dark ? (glass ? "#64D2FF" : "#60CDFF") : (glass ? "#0066D6" : "#005FB8")
+readonly property color surfaceTop: glass ? (dark ? "#D92C2C2E" : "#D9FFFFFF") : ...
+readonly property color glassFill: dark ? "#3D767680" : "#1F767680"
 ```
 
 - `dark` 由系统深浅色绑定；`glass` 由桌面模式（pinMode==2）绑定。
 - 字体/控件随窗口缩放：改 `Main.qml` 的 `uiScale` 公式；所有界面随 `scaledRoot` 整体等比缩放，像素值按设计基准写即可。
-- 桌面透明模式文字可读性：`qml/HaloText.qml`（`Theme.glass` 下的 `Text.Outline` + `Theme.textHalo`）用于主窗口文字；新增文字组件也用它即可自动获得描边。
+- 字体族：统一写 `font.family: Backend.uiFont`。`AppController::uiFont()` 会按窗口形态切换：普通 / 置顶用 Segoe UI Variable Text；桌面模式用 SF Pro Text/Display → PingFang SC → Noto Sans SC → MiSans → HarmonyOS Sans SC → Microsoft YaHei UI 中本机第一款（以启动日志 `ui fonts: ... | desktop: ...` 为准）。不要写死 `Noto Sans SC`，它不一定装在每台机器上。
+- 桌面模式文字可读性：`qml/HaloText.qml` 是统一文字基类但已**不再描边或强制加粗**；可读性来自 `Theme.surfaceTop → surfaceBottom` 的奶白 / 烟黑半透明渐变材质，以及按语义设定的字号 / 字重（大标题 16–17 DemiBold、正文 15 Medium、次要信息 12–13 Regular、分组标题 12 DemiBold）。新增文字用 `HaloText` 并显式写 `font.pixelSize` 与 `font.weight`，`Theme.glass` 分支只用来做尺寸 / 字重的微调，不要再用 `Theme.glass ? Font.Bold` 一刀切。
+- 桌面模式常用形状 token：卡片圆角 `Theme.glass ? 22 : Theme.radius`、弹窗 `Theme.glass ? 20 : 8`；半透明填充 `Theme.glassFill / Theme.glassFillHover`（分段轨道、次按钮）；分段选中浮片 `Theme.glassSegment`；分隔线 `Theme.divider`。
 - 不要改 C++ 的 QML 调用名（`Backend.xxx`），这是稳定契约。
 
 ## 方式二：改配置（settings.ini）

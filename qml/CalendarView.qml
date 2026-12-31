@@ -188,7 +188,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 26
             height: 26
-            radius: 4
+            radius: Theme.glass ? 13 : 4
             color: prevMouse.containsMouse ? Theme.hover : "transparent"
 
             Text {
@@ -215,8 +215,9 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.calYear + "年" + root.calMonth + "月"
             font.family: Backend.uiFont
-            font.pixelSize: 13
-            font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+            font.pixelSize: Theme.glass ? 16 : 13
+            font.weight: Font.DemiBold
+            font.letterSpacing: Theme.glass ? -0.2 : 0
             color: Theme.textPrimary
         }
 
@@ -227,7 +228,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 26
             height: 26
-            radius: 4
+            radius: Theme.glass ? 13 : 4
             color: nextMouse.containsMouse ? Theme.hover : "transparent"
 
             Text {
@@ -254,16 +255,18 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 36
             height: 24
-            radius: 4
-            color: todayMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-            border.width: 1
+            radius: Theme.glass ? 12 : 4
+            color: Theme.glass ? (todayMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                               : (todayMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+            border.width: Theme.glass ? 0 : 1
             border.color: Theme.border
 
             HaloText {
                 anchors.centerIn: parent
                 text: "今天"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 13 : 11
+                font.weight: Theme.glass ? Font.Medium : Font.Normal
                 color: Theme.accent
             }
 
@@ -281,7 +284,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: routinesText.implicitWidth + 12
             height: 24
-            radius: 4
+            radius: Theme.glass ? 12 : 4
             color: routinesMouse.containsMouse ? Theme.hover : "transparent"
 
             HaloText {
@@ -289,7 +292,8 @@ Item {
                 anchors.centerIn: parent
                 text: "固定日程"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 13 : 11
+                font.weight: Theme.glass ? Font.Medium : Font.Normal
                 color: Theme.accent
             }
 
@@ -320,7 +324,8 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
                 font.family: Backend.uiFont
-                font.pixelSize: 10
+                font.pixelSize: Theme.glass ? 11 : 10
+                font.weight: Theme.glass ? Font.Medium : Font.Normal
                 color: Theme.textSecondary
             }
         }
@@ -342,7 +347,7 @@ Item {
             delegate: Rectangle {
                 width: grid.width / 7
                 height: root.cellH
-                radius: 5
+                radius: Theme.glass ? 10 : 5
                 color: modelData.isSelected
                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.dark ? 0.30 : 0.16)
                        : (cellMouse.containsMouse ? Theme.hover : "transparent")
@@ -355,8 +360,8 @@ Item {
                     anchors.topMargin: 2
                     text: modelData.day
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
-                    font.weight: (modelData.isToday || modelData.isSelected) && !Theme.glass ? Font.DemiBold : (Theme.glass ? Font.Bold : Font.Normal)
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: (modelData.isToday || modelData.isSelected) ? Font.DemiBold : (Theme.glass ? Font.Medium : Font.Normal)
                     color: !modelData.inMonth
                            ? Theme.textDisabled
                            : (modelData.isSelected ? Theme.accent : (modelData.isToday ? Theme.accent : Theme.textPrimary))
@@ -414,8 +419,9 @@ Item {
             anchors.top: parent.top
             text: root.selectedLabel
             font.family: Backend.uiFont
-            font.pixelSize: 12
-            font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+            font.pixelSize: Theme.glass ? 15 : 12
+            font.weight: Font.DemiBold
+            font.letterSpacing: Theme.glass ? -0.1 : 0
             color: Theme.textPrimary
         }
 
@@ -463,7 +469,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.title
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: modelData.done ? Theme.textDisabled : Theme.textPrimary
                             font.strikeout: !!modelData.done
                             elide: Text.ElideRight
@@ -475,7 +482,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Backend.formatDue(modelData.dueAt)
                             font.family: Backend.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.glass ? 12 : 11
                             color: Theme.textSecondary
                         }
 
@@ -502,7 +509,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (modelData.enabled ? "" : "（已停用）") + modelData.title + (modelData.remind ? "  · 提醒" : "")
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: Theme.textPrimary
                             elide: Text.ElideRight
                         }
@@ -513,7 +521,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Backend.formatMinutes(modelData.startMinute) + "–" + Backend.formatMinutes(modelData.endMinute)
                             font.family: Backend.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.glass ? 12 : 11
                             color: Theme.accent
                         }
                     }

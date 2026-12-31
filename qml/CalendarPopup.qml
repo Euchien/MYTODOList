@@ -66,7 +66,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radius
+        radius: Theme.glass ? 22 : Theme.radius
         color: "#99000000"
     }
 
@@ -80,7 +80,7 @@ Item {
         width: 300
         height: col.implicitHeight + 32
         anchors.centerIn: parent
-        radius: 8
+        radius: Theme.glass ? 20 : 8
         color: Theme.dialogSurface
         border.width: 1
         border.color: Theme.border
@@ -103,7 +103,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 14 : 4
                     color: prevMouse.containsMouse ? Theme.hover : "transparent"
                     Text {
                         anchors.centerIn: parent
@@ -125,8 +125,9 @@ Item {
                     anchors.centerIn: parent
                     text: root.calYear + " 年 " + root.calMonth + " 月"
                     font.family: Backend.uiFont
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.glass ? 16 : 14
                     font.weight: Font.DemiBold
+                    font.letterSpacing: Theme.glass ? -0.1 : 0
                     color: Theme.textPrimary
                 }
 
@@ -135,7 +136,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 14 : 4
                     color: nextMouse.containsMouse ? Theme.hover : "transparent"
                     Text {
                         anchors.centerIn: parent
@@ -167,7 +168,8 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.glass ? 12 : 11
+                        font.weight: Theme.glass ? Font.Medium : Font.Normal
                         color: Theme.textSecondary
                     }
                 }
@@ -201,16 +203,17 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 4
+                            radius: Theme.glass ? 10 : 4
                             color: cell.isToday
-                                   ? (Theme.dark ? "#332D2D2D" : "#1A005FB8")
+                                   ? (Theme.glass ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.dark ? 0.26 : 0.14)
+                                                  : (Theme.dark ? "#332D2D2D" : "#1A005FB8"))
                                    : (dayMouse.containsMouse && cell.inMonth ? Theme.hover : "transparent")
                             Text {
                                 anchors.centerIn: parent
                                 text: cell.inMonth ? cell.dayNumber : ""
                                 font.family: Backend.uiFont
-                                font.pixelSize: 12
-                                font.weight: cell.isToday ? Font.DemiBold : Font.Normal
+                                font.pixelSize: Theme.glass ? 13 : 12
+                                font.weight: cell.isToday ? Font.DemiBold : (Theme.glass ? Font.Medium : Font.Normal)
                                 color: cell.isToday ? Theme.accent : Theme.textPrimary
                             }
                             MouseArea {
@@ -238,15 +241,17 @@ Item {
                     Rectangle {
                         width: 56
                         height: 28
-                        radius: 4
-                        color: todayMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                        border.width: 1
+                        radius: Theme.glass ? 14 : 4
+                        color: Theme.glass ? (todayMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                           : (todayMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+                        border.width: Theme.glass ? 0 : 1
                         border.color: Theme.controlBorder
                         Text {
                             anchors.centerIn: parent
                             text: "今天"
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: Theme.textPrimary
                         }
                         MouseArea {
@@ -261,15 +266,17 @@ Item {
                     Rectangle {
                         width: 56
                         height: 28
-                        radius: 4
-                        color: clearMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                        border.width: 1
+                        radius: Theme.glass ? 14 : 4
+                        color: Theme.glass ? (clearMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                           : (clearMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+                        border.width: Theme.glass ? 0 : 1
                         border.color: Theme.controlBorder
                         Text {
                             anchors.centerIn: parent
                             text: "清除"
                             font.family: Backend.uiFont
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.glass ? 13 : 12
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: Theme.textPrimary
                         }
                         MouseArea {
@@ -290,13 +297,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 56
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 14 : 4
                     color: cancelMouse.containsMouse ? Theme.hover : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: "取消"
                         font.family: Backend.uiFont
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.glass ? 13 : 12
+                        font.weight: Theme.glass ? Font.Medium : Font.Normal
                         color: Theme.textSecondary
                     }
                     MouseArea {

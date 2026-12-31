@@ -102,7 +102,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radius
+        radius: Theme.glass ? 22 : Theme.radius
         color: "#99000000"
     }
 
@@ -118,7 +118,7 @@ Item {
         width: Math.min(parent.width - 48, 320)
         height: contentCol.implicitHeight + 40
         anchors.centerIn: parent
-        radius: 8
+        radius: Theme.glass ? 20 : 8
         color: Theme.dialogSurface
         border.width: 1
         border.color: Theme.border
@@ -134,24 +134,25 @@ Item {
             Text {
                 text: root.editTaskId > 0 ? "编辑待办" : "添加待办"
                 font.family: Backend.uiFont
-                font.pixelSize: 15
+                font.pixelSize: Theme.glass ? 17 : 15
                 font.weight: Font.DemiBold
+                font.letterSpacing: Theme.glass ? -0.1 : 0
                 color: Theme.textPrimary
             }
 
             Text {
                 text: "标题"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.textSecondary
             }
             Rectangle {
                 width: parent.width
                 height: 34
-                radius: 4
+                radius: Theme.glass ? 10 : 4
                 color: Theme.inputBg
                 border.width: 1
-                border.color: titleInput.activeFocus ? Theme.accent : Theme.controlBorder
+                border.color: titleInput.activeFocus ? Theme.accent : (Theme.glass ? Theme.divider : Theme.controlBorder)
                 TextInput {
                     id: titleInput
                     anchors.fill: parent
@@ -159,7 +160,7 @@ Item {
                     anchors.rightMargin: 8
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: Backend.uiFont
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.glass ? 15 : 14
                     color: Theme.textPrimary
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.accentText
@@ -171,7 +172,7 @@ Item {
             Text {
                 text: "截止时间（留空 = 不设置）"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.textSecondary
             }
             ScheduleField {
@@ -184,7 +185,7 @@ Item {
             Text {
                 text: "提醒时间（留空 = 不提醒）"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.textSecondary
             }
             ScheduleField {
@@ -200,7 +201,7 @@ Item {
                 visible: text.length > 0
                 wrapMode: Text.Wrap
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.danger
             }
 
@@ -216,15 +217,17 @@ Item {
                     Rectangle {
                         width: 64
                         height: 30
-                        radius: 4
-                        color: cancelMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                        border.width: 1
+                        radius: Theme.glass ? 15 : 4
+                        color: Theme.glass ? (cancelMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                           : (cancelMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+                        border.width: Theme.glass ? 0 : 1
                         border.color: Theme.controlBorder
                         Text {
                             anchors.centerIn: parent
                             text: "取消"
                             font.family: Backend.uiFont
                             font.pixelSize: 13
+                            font.weight: Theme.glass ? Font.Medium : Font.Normal
                             color: Theme.textPrimary
                         }
                         MouseArea {
@@ -239,13 +242,14 @@ Item {
                     Rectangle {
                         width: 64
                         height: 30
-                        radius: 4
+                        radius: Theme.glass ? 15 : 4
                         color: saveMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
                         Text {
                             anchors.centerIn: parent
                             text: "保存"
                             font.family: Backend.uiFont
                             font.pixelSize: 13
+                            font.weight: Theme.glass ? Font.DemiBold : Font.Normal
                             color: Theme.accentText
                         }
                         MouseArea {

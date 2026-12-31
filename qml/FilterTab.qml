@@ -17,7 +17,7 @@ Item {
         text: tab.count > 0 ? tab.label + " " + tab.count : tab.label
         font.family: Backend.uiFont
         font.pixelSize: 13
-        font.weight: Theme.glass ? Font.Bold : (tab.selected ? Font.DemiBold : Font.Normal)
+        font.weight: Theme.glass ? (tab.selected ? Font.DemiBold : Font.Medium) : (tab.selected ? Font.DemiBold : Font.Normal)
         color: tab.selected ? Theme.textPrimary : Theme.textSecondary
     }
 

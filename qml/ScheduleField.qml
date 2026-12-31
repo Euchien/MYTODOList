@@ -17,10 +17,10 @@ Item {
     Rectangle {
         width: parent.width - 34
         height: 34
-        radius: 4
+        radius: Theme.glass ? 10 : 4
         color: Theme.inputBg
         border.width: 1
-        border.color: input.activeFocus ? Theme.accent : Theme.controlBorder
+        border.color: input.activeFocus ? Theme.accent : (Theme.glass ? Theme.divider : Theme.controlBorder)
 
         TextInput {
             id: input
@@ -30,7 +30,7 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             font.family: Backend.uiFont
             font.pixelSize: 14
-            font.weight: Theme.glass ? Font.Bold : Font.Normal
+            font.weight: Font.Normal
             color: Theme.textPrimary
             selectionColor: Theme.accent
             selectedTextColor: Theme.accentText
@@ -44,7 +44,7 @@ Item {
             visible: input.text.length === 0 && !input.activeFocus
             text: root.placeholder
             font.family: Backend.uiFont
-            font.pixelSize: 13
+            font.pixelSize: Theme.glass ? 14 : 13
             color: Theme.textDisabled
         }
     }
@@ -54,9 +54,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 34
-        radius: 4
-        color: calMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-        border.width: 1
+        radius: Theme.glass ? 10 : 4
+        color: Theme.glass ? (calMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                           : (calMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.border
 
         Text {

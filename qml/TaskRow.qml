@@ -42,8 +42,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 4
-        color: root.hovered ? Theme.rowHover : "transparent"
+        radius: Theme.glass ? 12 : 4
+        color: root.hovered ? (Theme.glass ? Theme.glassFill : Theme.rowHover) : "transparent"
     }
 
     HoverHandler {
@@ -51,16 +51,16 @@ Item {
         onHoveredChanged: root.hovered = hovered
     }
 
-    // WinUI 风格复选框
+    // WinUI 风格复选框；桌面模式改为 Apple 提醒事项式圆形勾选圈
     Rectangle {
         id: checkBox
         x: root.textColX - 12 - width
         anchors.verticalCenter: parent.verticalCenter
-        width: 20
-        height: 20
-        radius: 4
+        width: Theme.glass ? 22 : 20
+        height: Theme.glass ? 22 : 20
+        radius: Theme.glass ? width / 2 : 4
         color: root.itemDone ? Theme.accent : "transparent"
-        border.width: root.itemDone ? 0 : 1.5
+        border.width: root.itemDone ? 0 : (Theme.glass ? 1.6 : 1.5)
         border.color: checkMouse.containsMouse ? Theme.accent : Theme.controlBorder
 
         Text {
@@ -68,7 +68,7 @@ Item {
             visible: root.itemDone
             text: "\uE73E"
             font.family: Backend.iconFont
-            font.pixelSize: 12
+            font.pixelSize: Theme.glass ? 13 : 12
             color: Theme.accentText
         }
 
@@ -92,7 +92,9 @@ Item {
         anchors.verticalCenter: root.hasSchedule ? undefined : parent.verticalCenter
         text: root.itemTitle
         font.family: Backend.uiFont
-        font.pixelSize: 14
+        font.pixelSize: Theme.glass ? 15 : 14
+        font.weight: Theme.glass ? Font.Medium : Font.Normal
+        font.letterSpacing: Theme.glass ? -0.1 : 0
         color: root.itemDone ? Theme.textSecondary : Theme.textPrimary
         font.strikeout: root.itemDone
         elide: Text.ElideRight
@@ -122,7 +124,8 @@ Item {
             visible: root.itemDaily
             text: "每天"
             font.family: Backend.uiFont
-            font.pixelSize: 11
+            font.pixelSize: Theme.glass ? 12 : 11
+            font.weight: Theme.glass ? Font.Medium : Font.Normal
             color: Theme.accent
         }
 
@@ -130,7 +133,7 @@ Item {
             visible: root.itemDueAt > 0
             text: root.itemDueAt > 0 ? "截止 " + Backend.formatDue(root.itemDueAt) : ""
             font.family: Backend.uiFont
-            font.pixelSize: 11
+            font.pixelSize: Theme.glass ? 12 : 11
             color: root.overdue ? Theme.danger : Theme.textSecondary
         }
 
@@ -138,7 +141,7 @@ Item {
             visible: root.itemRemindAt > 0
             text: root.itemRemindAt > 0 ? "提醒 " + Backend.formatReminder(root.itemRemindAt) : ""
             font.family: Backend.uiFont
-            font.pixelSize: 11
+            font.pixelSize: Theme.glass ? 12 : 11
             color: Theme.textSecondary
         }
     }
@@ -150,7 +153,7 @@ Item {
         width: root.textColWidth + 12
         anchors.verticalCenter: parent.verticalCenter
         height: 30
-        radius: 4
+        radius: Theme.glass ? 10 : 4
         color: Theme.inputBg
         border.width: 1
         border.color: Theme.accent
@@ -165,8 +168,8 @@ Item {
         height: 30
         verticalAlignment: TextInput.AlignVCenter
         font.family: Backend.uiFont
-        font.pixelSize: 14
-        font.weight: Theme.glass ? Font.Bold : Font.Normal
+        font.pixelSize: Theme.glass ? 15 : 14
+        font.weight: Font.Normal
         color: Theme.textPrimary
         selectionColor: Theme.accent
         selectedTextColor: Theme.accentText
@@ -189,7 +192,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.dragEnabled ? 20 : 0
         height: 28
-        radius: 4
+        radius: Theme.glass ? 10 : 4
         visible: root.dragEnabled
         color: dragMouse.containsMouse ? Theme.pressed : "transparent"
 
@@ -229,7 +232,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28
-        radius: 4
+        radius: Theme.glass ? 14 : 4
         color: pinMouse.containsMouse ? Theme.pressed : "transparent"
         visible: !root.itemDaily && (root.hovered || root.itemPinned || pinMouse.containsMouse)
 
@@ -257,7 +260,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28
-        radius: 4
+        radius: Theme.glass ? 14 : 4
         color: editMouse.containsMouse ? Theme.pressed : "transparent"
         visible: !root.itemDaily && (root.hovered || editMouse.containsMouse)
 
@@ -285,7 +288,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28
-        radius: 4
+        radius: Theme.glass ? 14 : 4
         color: delMouse.containsMouse ? Theme.pressed : "transparent"
         visible: !root.itemDaily && (root.hovered || delMouse.containsMouse)
 

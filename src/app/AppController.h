@@ -22,7 +22,8 @@ class AppController : public QObject
     Q_PROPERTY(QString themeMode READ themeMode NOTIFY themeModeChanged)
     Q_PROPERTY(bool autostartEnabled READ autostartEnabled NOTIFY autostartEnabledChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
-    Q_PROPERTY(QString uiFont READ uiFont CONSTANT)
+    // 字体族随窗口形态切换：普通/置顶用 Fluent 字体，桌面模式用苹果风字体栈；切换 pinMode 时发出通知
+    Q_PROPERTY(QString uiFont READ uiFont NOTIFY glassChanged)
     Q_PROPERTY(QString iconFont READ iconFont CONSTANT)
     Q_PROPERTY(int pinMode READ pinMode NOTIFY pinModeChanged)
     Q_PROPERTY(bool locked READ locked NOTIFY lockedChanged)
@@ -40,7 +41,7 @@ public:
     QString themeMode() const { return m_themeMode; }
     bool autostartEnabled() const { return m_autostartEnabled; }
     QString appVersion() const;
-    QString uiFont() const { return m_uiFont; }
+    QString uiFont() const;
     QString iconFont() const { return m_iconFont; }
     int pinMode() const;
     bool locked() const;
@@ -146,6 +147,7 @@ private:
     TrayController *m_tray = nullptr;
     PluginManager *m_plugins = nullptr;
     QString m_uiFont;
+    QString m_desktopFont;
     QString m_iconFont;
     QString m_sortMode = QStringLiteral("auto");
     QString m_pinnedSortMode = QStringLiteral("auto");

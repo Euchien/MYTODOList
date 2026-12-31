@@ -53,7 +53,12 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     qRegisterMetaType<DailyTask>("DailyTask");
 
     m_uiFont = pickFont({"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI"});
+    // 桌面模式（glass）：借鉴 Apple 系统字体的观感。Windows 上优先使用已安装的 SF Pro / 苹方，
+    // 否则退回 Noto Sans SC（与思源黑体同源，中文干净现代）、MiSans、HarmonyOS Sans，最后微软雅黑 UI。
+    m_desktopFont = pickFont({"SF Pro Text", "SF Pro Display", "PingFang SC", "Noto Sans SC", "MiSans",
+                              "HarmonyOS Sans SC", "Microsoft YaHei UI"});
     m_iconFont = pickFont({"Segoe Fluent Icons", "Segoe MDL2 Assets"});
+    qInfo() << "ui fonts:" << m_uiFont << "| desktop:" << m_desktopFont << "| icons:" << m_iconFont;
 
     QSettings s(settingsPath(), QSettings::IniFormat);
     m_sortMode = s.value(QStringLiteral("ui/sortMode"), QStringLiteral("auto")).toString();
@@ -134,6 +139,11 @@ int AppController::pinMode() const { return m_window->pinMode(); }
 bool AppController::locked() const { return m_window->locked(); }
 bool AppController::glass() const { return m_window->glass(); }
 bool AppController::trayAvailable() const { return m_tray && m_tray->isAvailable(); }
+
+QString AppController::uiFont() const
+{
+    return (m_window && m_window->glass()) ? m_desktopFont : m_uiFont;
+}
 
 QVariantList AppController::tasks() const
 {

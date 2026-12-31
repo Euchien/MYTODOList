@@ -1,10 +1,9 @@
 import QtQuick
 import MYTODOList
 
-// 桌面透明模式下给文字加描边（浅色主题深字配浅晕、深色主题浅字配深晕），
-// 压在背景图片/文字上仍清晰；普通模式不描边。
+// 全应用统一的文字基类。
+// 旧版桌面模式靠「整体加粗 + 白色描边」压住壁纸；现在桌面模式改用 Apple 风格的材质底 + 字重层级，
+// 文字本身不再描边、也不再被强制加粗——字重与字号由各组件按语义设定（标题 DemiBold、正文 Medium/Normal）。
 Text {
-    style: Theme.glass ? Text.Outline : Text.Normal
-    styleColor: Theme.textHalo
-    font.weight: Theme.glass ? Font.Bold : Font.Normal
+    style: Text.Normal
 }

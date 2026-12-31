@@ -285,10 +285,23 @@ Window {
             id: card
             anchors.fill: parent
             anchors.margins: Theme.glass ? 0 : 8
-            radius: Theme.glass ? 8 : Theme.radius
+            // 桌面模式借鉴 Apple 大圆角卡片 + 柔和纵向材质渐变（不再用 DWM 的小圆角裁剪）
+            radius: Theme.glass ? 22 : Theme.radius
             color: Theme.surface
             border.width: 1
             border.color: Theme.border
+
+            // 材质渐变只铺在桌面模式（向内收 1px，让外圈高光边框显示在填充之上）；普通模式仍是纯色 Fluent 卡片
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                visible: Theme.glass
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.surfaceTop }
+                    GradientStop { position: 1.0; color: Theme.surfaceBottom }
+                }
+            }
         }
 
         // ---- 标题栏 ----
@@ -334,8 +347,10 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "待办事项"
                 font.family: Backend.uiFont
-                font.pixelSize: 13
-                font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                // 桌面模式：Apple 式大标题（16pt / Semibold / 轻微收紧字距）
+                font.pixelSize: Theme.glass ? 16 : 13
+                font.weight: Font.DemiBold
+                font.letterSpacing: Theme.glass ? -0.2 : 0
                 color: Theme.textPrimary
             }
 
@@ -349,7 +364,7 @@ Window {
                 Rectangle {
                     width: 40
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 10 : 4
                     color: Backend.pinMode === 1 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.dark ? 0.22 : 0.14) : (pinMouse.containsMouse ? Theme.hover : "transparent")
                     ToolTip.visible: pinMouse.containsMouse
                     ToolTip.text: "置顶：保持在所有窗口之上"
@@ -358,8 +373,8 @@ Window {
                         anchors.centerIn: parent
                         text: "置顶"
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
-                        font.weight: Theme.glass ? Font.Bold : (Backend.pinMode === 1 ? Font.DemiBold : Font.Normal)
+                        font.pixelSize: Theme.glass ? 12 : 11
+                        font.weight: Theme.glass ? (Backend.pinMode === 1 ? Font.DemiBold : Font.Medium) : (Backend.pinMode === 1 ? Font.DemiBold : Font.Normal)
                         color: Backend.pinMode === 1 ? Theme.accent : Theme.textSecondary
                     }
 
@@ -376,7 +391,7 @@ Window {
                 Rectangle {
                     width: 40
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 10 : 4
                     color: Backend.pinMode === 2 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.dark ? 0.22 : 0.14) : (desktopMouse.containsMouse ? Theme.hover : "transparent")
                     ToolTip.visible: desktopMouse.containsMouse
                     ToolTip.text: "贴在桌面：始终位于普通窗口下方（毛玻璃）"
@@ -385,8 +400,8 @@ Window {
                         anchors.centerIn: parent
                         text: "桌面"
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
-                        font.weight: Theme.glass ? Font.Bold : (Backend.pinMode === 2 ? Font.DemiBold : Font.Normal)
+                        font.pixelSize: Theme.glass ? 12 : 11
+                        font.weight: Theme.glass ? (Backend.pinMode === 2 ? Font.DemiBold : Font.Medium) : (Backend.pinMode === 2 ? Font.DemiBold : Font.Normal)
                         color: Backend.pinMode === 2 ? Theme.accent : Theme.textSecondary
                     }
 
@@ -403,7 +418,7 @@ Window {
                 Rectangle {
                     width: 40
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 10 : 4
                     color: Backend.locked ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.dark ? 0.22 : 0.14) : (lockMouse.containsMouse ? Theme.hover : "transparent")
                     ToolTip.visible: lockMouse.containsMouse
                     ToolTip.text: Backend.locked ? "已固定：窗口不能被鼠标移动/缩放" : "固定窗口位置（禁止鼠标拖动/缩放）"
@@ -412,8 +427,8 @@ Window {
                         anchors.centerIn: parent
                         text: "固定"
                         font.family: Backend.uiFont
-                        font.pixelSize: 11
-                        font.weight: Theme.glass ? Font.Bold : (Backend.locked ? Font.DemiBold : Font.Normal)
+                        font.pixelSize: Theme.glass ? 12 : 11
+                        font.weight: Theme.glass ? (Backend.locked ? Font.DemiBold : Font.Medium) : (Backend.locked ? Font.DemiBold : Font.Normal)
                         color: Backend.locked ? Theme.accent : Theme.textSecondary
                     }
 
@@ -430,7 +445,7 @@ Window {
                 Rectangle {
                     width: 28
                     height: 28
-                    radius: 4
+                    radius: Theme.glass ? 14 : 4
                     color: settingsMouse.containsMouse ? Theme.hover : "transparent"
                     ToolTip.visible: settingsMouse.containsMouse
                     ToolTip.text: "设置"
@@ -456,7 +471,7 @@ Window {
                 Rectangle {
                     width: 32
                     height: 32
-                    radius: 4
+                    radius: Theme.glass ? 16 : 4
                     color: closeMouse.containsMouse ? "#C42B1C" : "transparent"
 
                     Text {
@@ -487,11 +502,20 @@ Window {
             width: scaledRoot.contentWidth
             height: 30
 
+            // 桌面模式：Apple 分段控件（胶囊轨道 + 白色选中浮片）；普通模式仍是下划线 Tab
+            Rectangle {
+                anchors.fill: viewTabs
+                radius: height / 2
+                color: Theme.glassFill
+                visible: Theme.glass
+            }
+
             Row {
+                id: viewTabs
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 height: 30
-                spacing: 8
+                spacing: Theme.glass ? 0 : 8
 
                 Repeater {
                     model: [
@@ -505,13 +529,21 @@ Window {
                         height: 30
                         readonly property bool current: win.viewMode === modelData.key
 
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            radius: height / 2
+                            color: Theme.glassSegment
+                            visible: Theme.glass && current
+                        }
+
                         HaloText {
                             id: viewLabel
                             anchors.centerIn: parent
                             text: modelData.label
                             font.family: Backend.uiFont
                             font.pixelSize: 13
-                            font.weight: Theme.glass ? Font.Bold : (current ? Font.DemiBold : Font.Normal)
+                            font.weight: Theme.glass ? (current ? Font.DemiBold : Font.Medium) : (current ? Font.DemiBold : Font.Normal)
                             color: current ? Theme.textPrimary : Theme.textSecondary
                         }
 
@@ -522,7 +554,7 @@ Window {
                             height: 2
                             radius: 1
                             color: Theme.accent
-                            visible: current
+                            visible: current && !Theme.glass
                         }
 
                         MouseArea {
@@ -559,10 +591,11 @@ Window {
                 anchors.rightMargin: 6
                 anchors.top: parent.top
                 height: 36
-                radius: 4
+                radius: Theme.glass ? 12 : 4
                 color: Theme.inputBg
                 border.width: 1
-                border.color: taskInput.activeFocus ? Theme.accent : Theme.controlBorder
+                border.color: taskInput.activeFocus ? Theme.accent
+                                                    : (Theme.glass ? (Theme.dark ? "#33FFFFFF" : "#26000000") : Theme.controlBorder)
 
                 Rectangle {
                     anchors.left: parent.left
@@ -572,18 +605,18 @@ Window {
                     height: 2
                     radius: 1
                     color: Theme.accent
-                    visible: taskInput.activeFocus
+                    visible: taskInput.activeFocus && !Theme.glass
                 }
 
                 TextInput {
                     id: taskInput
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: Theme.glass ? 13 : 10
+                    anchors.rightMargin: Theme.glass ? 13 : 10
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: Backend.uiFont
-                    font.pixelSize: 14
-                    font.weight: Theme.glass ? Font.Bold : Font.Normal
+                    font.pixelSize: Theme.glass ? 15 : 14
+                    font.weight: Font.Normal
                     color: Theme.textPrimary
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.accentText
@@ -601,7 +634,7 @@ Window {
                         //A lots Things to do , A Lots People to love.
                         text: "有很多值得做的事，有很多值得爱的人"
                         font.family: Backend.uiFont
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.glass ? 15 : 14
                         color: Theme.textDisabled
                     }
                 }
@@ -616,9 +649,12 @@ Window {
             anchors.top: detailBtn.top
             width: 36
             height: 36
-            radius: 4
-            color: addMouse.pressed ? Theme.pressed : (addMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
-            border.width: 1
+            radius: Theme.glass ? 18 : 4
+            // 桌面模式：圆形系统蓝主按钮（Apple 的强调色按钮）；普通模式沿用 Fluent 方形按钮
+            color: Theme.glass
+                   ? (addMouse.pressed ? Qt.darker(Theme.accent, 1.08) : (addMouse.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent))
+                   : (addMouse.pressed ? Theme.pressed : (addMouse.containsMouse ? Theme.hover : Theme.surfaceAlt))
+            border.width: Theme.glass ? 0 : 1
             border.color: Theme.border
             ToolTip.visible: addMouse.containsMouse
             ToolTip.text: "直接添加（回车）"
@@ -628,7 +664,7 @@ Window {
                 text: "\uE710"
                 font.family: Backend.iconFont
                 font.pixelSize: 14
-                color: Theme.textPrimary
+                color: Theme.glass ? Theme.accentText : Theme.textPrimary
             }
 
             MouseArea {
@@ -648,9 +684,9 @@ Window {
             anchors.rightMargin: 6
             width: 36
             height: 36
-            radius: 4
+            radius: Theme.glass ? 18 : 4
             color: detailMouse.pressed ? Theme.pressed : (detailMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
-            border.width: 1
+            border.width: Theme.glass ? 0 : 1
             border.color: Theme.border
             ToolTip.visible: detailMouse.containsMouse
             ToolTip.text: "添加带截止日期和提醒的任务"
@@ -721,7 +757,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: clearText.implicitWidth + 16
                 height: 26
-                radius: 4
+                radius: Theme.glass ? 13 : 4
                 visible: win.doneCount > 0
                 color: clearMouse.containsMouse ? Theme.hover : "transparent"
 
@@ -730,7 +766,8 @@ Window {
                     anchors.centerIn: parent
                     text: "清除已完成"
                     font.family: Backend.uiFont
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.glass ? 13 : 12
+                    font.weight: Theme.glass ? Font.Medium : Font.Normal
                     color: Theme.accent
                 }
 
@@ -762,7 +799,9 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "置顶 " + win.pinnedVisibleCount
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
+                font.weight: Theme.glass ? Font.DemiBold : Font.Normal
+                font.letterSpacing: Theme.glass ? 0.3 : 0
                 color: Theme.textSecondary
             }
 
@@ -771,7 +810,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: pinnedSortText.implicitWidth + 12
                 height: 20
-                radius: 4
+                radius: Theme.glass ? 10 : 4
                 color: pinnedSortMouse.containsMouse ? Theme.hover : "transparent"
 
                 HaloText {
@@ -779,7 +818,8 @@ Window {
                     anchors.centerIn: parent
                     text: Backend.pinnedSortMode === "manual" ? "置顶排序：手动" : "置顶排序：截止日期"
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: Theme.glass ? Font.Medium : Font.Normal
                     color: Theme.accent
                 }
 
@@ -894,7 +934,7 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: win.emptyHint()
                 font.family: Backend.uiFont
-                font.pixelSize: 13
+                font.pixelSize: Theme.glass ? 15 : 13
                 color: Theme.textSecondary
             }
         }
@@ -914,7 +954,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.activeCount + " 项未完成" + (win.doneCount > 0 ? " · " + win.doneCount + " 项已完成" : "")
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 12 : 11
                 color: Theme.textSecondary
             }
 
@@ -923,7 +963,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: sortText.implicitWidth + 12
                 height: 20
-                radius: 4
+                radius: Theme.glass ? 10 : 4
                 color: sortMouse.containsMouse ? Theme.hover : "transparent"
 
                 HaloText {
@@ -931,7 +971,8 @@ Window {
                     anchors.centerIn: parent
                     text: Backend.sortMode === "manual" ? "排序：手动" : "排序：截止日期"
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: Theme.glass ? Font.Medium : Font.Normal
                     color: Theme.accent
                 }
 
@@ -1029,7 +1070,7 @@ Window {
 
             Rectangle {
                 anchors.fill: parent
-                radius: Theme.glass ? 8 : Theme.radius
+                radius: Theme.glass ? 22 : Theme.radius
                 color: "#99000000"
             }
 
@@ -1044,7 +1085,7 @@ Window {
                 width: Math.min(parent.width - 48, 320)
                 height: reminderCol.implicitHeight + 36
                 anchors.centerIn: parent
-                radius: 8
+                radius: Theme.glass ? 20 : 8
                 color: Theme.dialogSurface
                 border.width: 1
                 border.color: Theme.border
@@ -1060,8 +1101,9 @@ Window {
                     HaloText {
                         text: win.activeReminder && win.activeReminder.kind === "routine" ? "每日固定日程" : "提醒"
                         font.family: Backend.uiFont
-                        font.pixelSize: 13
-                        font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                        font.pixelSize: Theme.glass ? 12 : 13
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: Theme.glass ? 0.5 : 0
                         color: Theme.accent
                     }
 
@@ -1069,8 +1111,9 @@ Window {
                         width: parent.width
                         text: win.activeReminder ? win.activeReminder.title : ""
                         font.family: Backend.uiFont
-                        font.pixelSize: 15
-                        font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+                        font.pixelSize: Theme.glass ? 17 : 15
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: Theme.glass ? -0.1 : 0
                         color: Theme.textPrimary
                         wrapMode: Text.Wrap
                     }
@@ -1080,7 +1123,7 @@ Window {
                         visible: win.activeReminder && win.activeReminder.kind !== "routine" && win.activeReminder.dueAt > 0
                         text: visible ? "截止 " + Backend.formatDue(win.activeReminder.dueAt) : ""
                         font.family: Backend.uiFont
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.glass ? 13 : 12
                         color: Theme.textSecondary
                     }
 
@@ -1089,7 +1132,7 @@ Window {
                         visible: win.activeReminder && win.activeReminder.kind === "routine"
                         text: visible ? "每天 " + Backend.formatMinutes(win.activeReminder.startMinute) + " 开始" : ""
                         font.family: Backend.uiFont
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.glass ? 13 : 12
                         color: Theme.textSecondary
                     }
 
@@ -1106,15 +1149,18 @@ Window {
                                 visible: win.activeReminder && win.activeReminder.kind !== "routine"
                                 width: 88
                                 height: 30
-                                radius: 4
-                                color: snoozeMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                                border.width: 1
+                                radius: Theme.glass ? 15 : 4
+                                color: Theme.glass
+                                       ? (snoozeMouse.containsMouse ? Theme.glassFillHover : Theme.glassFill)
+                                       : (snoozeMouse.containsMouse ? Theme.hover : Theme.surfaceAlt)
+                                border.width: Theme.glass ? 0 : 1
                                 border.color: Theme.controlBorder
                                 HaloText {
                                     anchors.centerIn: parent
                                     text: "稍后 5 分钟"
                                     font.family: Backend.uiFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.glass ? 13 : 12
+                                    font.weight: Theme.glass ? Font.Medium : Font.Normal
                                     color: Theme.textPrimary
                                 }
                                 MouseArea {
@@ -1133,13 +1179,14 @@ Window {
                                 visible: win.activeReminder && win.activeReminder.kind !== "routine"
                                 width: 56
                                 height: 30
-                                radius: 4
+                                radius: Theme.glass ? 15 : 4
                                 color: doneMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
                                 HaloText {
                                     anchors.centerIn: parent
                                     text: "完成"
                                     font.family: Backend.uiFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.glass ? 13 : 12
+                                    font.weight: Theme.glass ? Font.DemiBold : Font.Normal
                                     color: Theme.accentText
                                 }
                                 MouseArea {
@@ -1159,13 +1206,14 @@ Window {
                                 visible: win.activeReminder && win.activeReminder.kind !== "routine"
                                 width: 56
                                 height: 30
-                                radius: 4
+                                radius: Theme.glass ? 15 : 4
                                 color: closeReminderMouse.containsMouse ? Theme.hover : "transparent"
                                 HaloText {
                                     anchors.centerIn: parent
                                     text: "关闭"
                                     font.family: Backend.uiFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.glass ? 13 : 12
+                                    font.weight: Theme.glass ? Font.Medium : Font.Normal
                                     color: Theme.textSecondary
                                 }
                                 MouseArea {
@@ -1181,14 +1229,15 @@ Window {
                                 visible: win.activeReminder && win.activeReminder.kind === "routine"
                                 width: 72
                                 height: 30
-                                radius: 4
+                                radius: Theme.glass ? 15 : 4
                                 color: ackMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
 
                                 HaloText {
                                     anchors.centerIn: parent
                                     text: "知道了"
                                     font.family: Backend.uiFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.glass ? 13 : 12
+                                    font.weight: Theme.glass ? Font.DemiBold : Font.Normal
                                     color: Theme.accentText
                                 }
 

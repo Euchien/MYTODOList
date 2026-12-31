@@ -89,10 +89,11 @@ Item {
         wrapMode: Text.Wrap
         text: "知止而后有定，定而后能静，静而后能安，安而后能虑，虑而后能得"
         font.family: Backend.uiFont
-        font.pixelSize: 15
-        lineHeight: 1.5
+        font.pixelSize: Theme.glass ? 16 : 15
+        font.weight: (Theme.glass && !root.hasAny) ? Font.Medium : Font.Normal
+        lineHeight: Theme.glass ? 1.6 : 1.5
         color: Theme.textSecondary
-        opacity: root.hasAny ? 0.14 : 1.0
+        opacity: root.hasAny ? (Theme.glass ? 0.10 : 0.14) : 1.0
         z: 0
     }
 
@@ -110,8 +111,9 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.todayLabel
             font.family: Backend.uiFont
-            font.pixelSize: 13
-            font.weight: Theme.glass ? Font.Bold : Font.DemiBold
+            font.pixelSize: Theme.glass ? 17 : 13
+            font.weight: Font.DemiBold
+            font.letterSpacing: Theme.glass ? -0.2 : 0
             color: Theme.textPrimary
         }
 
@@ -119,8 +121,8 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: manageText.implicitWidth + 12
-            height: 24
-            radius: 4
+            height: Theme.glass ? 26 : 24
+            radius: Theme.glass ? 13 : 4
             color: manageMouse.containsMouse ? Theme.hover : "transparent"
 
             HaloText {
@@ -128,7 +130,8 @@ Item {
                 anchors.centerIn: parent
                 text: "管理每日任务"
                 font.family: Backend.uiFont
-                font.pixelSize: 11
+                font.pixelSize: Theme.glass ? 13 : 11
+                font.weight: Theme.glass ? Font.Medium : Font.Normal
                 color: Theme.accent
             }
 
@@ -172,7 +175,9 @@ Item {
                     anchors.bottomMargin: 4
                     text: "已逾期 · " + root.overdueTasks.length
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: Theme.glass ? Font.DemiBold : Font.Normal
+                    font.letterSpacing: Theme.glass ? 0.3 : 0
                     color: Theme.danger
                 }
             }
@@ -211,7 +216,9 @@ Item {
                     anchors.bottomMargin: 4
                     text: "今天到期 · " + root.todayTasks.length
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: Theme.glass ? Font.DemiBold : Font.Normal
+                    font.letterSpacing: Theme.glass ? 0.3 : 0
                     color: Theme.textSecondary
                 }
             }
@@ -250,7 +257,9 @@ Item {
                     anchors.bottomMargin: 4
                     text: "每日重复 · " + root.dailyList.length
                     font.family: Backend.uiFont
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.glass ? 12 : 11
+                    font.weight: Theme.glass ? Font.DemiBold : Font.Normal
+                    font.letterSpacing: Theme.glass ? 0.3 : 0
                     color: Theme.accent
                 }
             }
