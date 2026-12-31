@@ -21,6 +21,7 @@ public:
     // 普通组按 sortMode。auto = 截止日期优先（无截止在后），manual = sort_order。
     QVariantList tasks(const QString &sortMode = QStringLiteral("auto"),
                        const QString &pinnedSortMode = QStringLiteral("auto")) const;
+    QVariantList tasksBetween(qint64 fromMs, qint64 toMs) const;
     TodoTask taskById(int id) const;
 
     int addTask(const QString &title, qint64 dueAt, qint64 remindAt);

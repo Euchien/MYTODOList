@@ -7,6 +7,7 @@ Item {
     property string itemTitle: ""
     property bool itemDone: false
     property bool itemPinned: false
+    property bool itemDaily: false
     property double itemDueAt: 0
     property double itemRemindAt: 0
     property bool editing: false
@@ -14,7 +15,7 @@ Item {
     property bool dragEnabled: true
     property double nowMs: Date.now()
 
-    readonly property bool hasSchedule: itemDueAt > 0 || itemRemindAt > 0
+    readonly property bool hasSchedule: itemDaily || itemDueAt > 0 || itemRemindAt > 0
     readonly property bool overdue: !itemDone && itemDueAt > 0 && nowMs > itemDueAt
 
     // 所有任务共用同一居中文字列宽，复选框纵向对齐；长标题在列内省略
@@ -102,7 +103,10 @@ Item {
         anchors.fill: titleLabel
         visible: !root.editing
         acceptedButtons: Qt.LeftButton
-        onDoubleClicked: root.beginEdit()
+        onDoubleClicked: {
+            if (!root.itemDaily)
+                root.beginEdit();
+        }
     }
 
     // 截止日期 / 提醒徽标
@@ -113,6 +117,14 @@ Item {
         anchors.top: titleLabel.bottom
         anchors.topMargin: 2
         spacing: 10
+
+        HaloText {
+            visible: root.itemDaily
+            text: "每天"
+            font.family: Backend.uiFont
+            font.pixelSize: 11
+            color: Theme.accent
+        }
 
         HaloText {
             visible: root.itemDueAt > 0
@@ -219,7 +231,7 @@ Item {
         height: 28
         radius: 4
         color: pinMouse.containsMouse ? Theme.pressed : "transparent"
-        visible: root.hovered || root.itemPinned || pinMouse.containsMouse
+        visible: !root.itemDaily && (root.hovered || root.itemPinned || pinMouse.containsMouse)
 
         Text {
             anchors.centerIn: parent
@@ -247,7 +259,7 @@ Item {
         height: 28
         radius: 4
         color: editMouse.containsMouse ? Theme.pressed : "transparent"
-        visible: root.hovered || editMouse.containsMouse
+        visible: !root.itemDaily && (root.hovered || editMouse.containsMouse)
 
         Text {
             anchors.centerIn: parent
@@ -275,7 +287,7 @@ Item {
         height: 28
         radius: 4
         color: delMouse.containsMouse ? Theme.pressed : "transparent"
-        visible: root.hovered || delMouse.containsMouse
+        visible: !root.itemDaily && (root.hovered || delMouse.containsMouse)
 
         Text {
             anchors.centerIn: parent

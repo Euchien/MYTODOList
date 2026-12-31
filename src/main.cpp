@@ -14,6 +14,7 @@
 #include <QTimer>
 
 #include "app/AppController.h"
+#include "core/DailyStore.h"
 #include "core/TaskStore.h"
 #include "core/TimeParser.h"
 
@@ -111,6 +112,21 @@ bool runSelftest(const QString &dbPath)
     check(TimeParser::parseDate(QStringLiteral("２０２６－１２－２０ ０９：３０"))
               == TimeParser::parseDateTime(QStringLiteral("２０２６－１２－２０ ０９：３０")),
           "parseDate fullwidth absolute with time");
+
+    // ---- 时刻解析（每日固定日程用）----
+    check(TimeParser::parseTimeOfDay(QStringLiteral("8:00")) == 480, "time 8:00");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("08:30")) == 510, "time 08:30");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("八点")) == 480, "time 八点");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("早上8点")) == 480, "time 早上8点");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("下午3点半")) == 930, "time 下午3点半");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("3点")) == 900, "time 3点 -> 15:00");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("24:00")) == -1, "time 24:00 rejected for start");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("24:00"), true) == 1440, "time 24:00 for end");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("abc")) == -1, "time invalid abc");
+    check(TimeParser::parseTimeOfDay(QStringLiteral("明天")) == -1, "time rejects date word");
+    check(TimeParser::formatMinutes(480) == QStringLiteral("08:00"), "formatMinutes 08:00");
+    check(TimeParser::formatMinutes(930) == QStringLiteral("15:30"), "formatMinutes 15:30");
+    check(TimeParser::formatMinutes(1440) == QStringLiteral("24:00"), "formatMinutes 24:00");
 
     // ---- TaskStore CRUD + 排序 ----
     TaskStore store(dbPath);
@@ -211,6 +227,120 @@ bool runSelftest(const QString &dbPath)
     store.removeTask(b);
     const QVariantList left = store.tasks(QStringLiteral("auto"));
     check(indexOf(left, a) < 0 && indexOf(left, b) < 0, "cleanup test tasks");
+
+    // ---- tasksBetween 区间查询（左闭右开）----
+    {
+        const int g = store.addTask(QStringLiteral("自检G-区间起点"), base + 1000, 0);
+        const int h = store.addTask(QStringLiteral("自检H-区间终点外"), base + 5000, 0);
+        const int i = store.addTask(QStringLiteral("自检I-无截止"), 0, 0);
+        const int j = store.addTask(QStringLiteral("自检J-区间内已完成"), base + 2000, 0);
+        check(g > 0 && h > 0 && i > 0 && j > 0, "add range test tasks");
+        store.setTaskDone(j, true);
+        const QVariantList range = store.tasksBetween(base + 1000, base + 5000);
+        check(indexOf(range, g) >= 0, "tasksBetween includes start boundary");
+        check(indexOf(range, j) >= 0, "tasksBetween includes completed task in range");
+        check(indexOf(range, h) < 0, "tasksBetween excludes end boundary");
+        check(indexOf(range, i) < 0, "tasksBetween excludes no-due task");
+        const QVariantList emptyRange = store.tasksBetween(base + 5000, base + 6000);
+        check(indexOf(emptyRange, h) >= 0 && indexOf(emptyRange, g) < 0, "tasksBetween [5000,6000)");
+        store.removeTask(g);
+        store.removeTask(h);
+        store.removeTask(i);
+        store.removeTask(j);
+    }
+
+    // ---- DailyStore：每日固定日程 / 每日重复待办 / 提醒 ----
+    {
+        DailyStore daily(dbPath);
+        check(daily.isOpen(), "DailyStore open");
+
+        // 固定日程 CRUD + 校验
+        const int r1 = daily.addRoutine(QStringLiteral("自检固定日程A"), 480, 540, false);
+        const int r2 = daily.addRoutine(QStringLiteral("自检固定日程B"), 600, 660, false);
+        check(r1 > 0 && r2 > 0, "add routines");
+        check(daily.addRoutine(QStringLiteral("  "), 480, 540, false) == -1, "reject empty routine title");
+        check(daily.addRoutine(QStringLiteral("x"), 600, 600, false) == -1, "reject start == end");
+        check(daily.addRoutine(QStringLiteral("x"), 600, 540, false) == -1, "reject start > end");
+        check(daily.addRoutine(QStringLiteral("x"), 0, 1441, false) == -1, "reject end > 1440");
+        auto routines = daily.routines();
+        check(indexOf(routines, r1) >= 0 && indexOf(routines, r2) >= 0, "routines readback");
+        check(indexOf(routines, r1) < indexOf(routines, r2), "routines sorted by start");
+        check(daily.updateRoutine(r1, QStringLiteral("自检固定日程A2"), 490, 550, true), "update routine");
+        routines = daily.routines();
+        check(routines.at(indexOf(routines, r1)).toMap().value(QStringLiteral("title")).toString()
+                  == QStringLiteral("自检固定日程A2")
+                  && routines.at(indexOf(routines, r1)).toMap().value(QStringLiteral("startMinute")).toInt() == 490
+                  && routines.at(indexOf(routines, r1)).toMap().value(QStringLiteral("remind")).toBool(),
+              "routine update readback");
+        check(daily.setRoutineEnabled(r2, false) && !daily.routines().at(indexOf(daily.routines(), r2)).toMap()
+                  .value(QStringLiteral("enabled")).toBool(), "routine disable");
+
+        // 到点提醒：只提醒启用 + 开启提醒 + 当天未提醒且在 30 分钟宽限内
+        const QDate d0(2027, 1, 2);
+        const qint64 tDue = QDateTime(d0, QTime(10, 5, 0)).toMSecsSinceEpoch();
+        const int rDue = daily.addRoutine(QStringLiteral("自检提醒-正点"), 600, 660, true);
+        const int rLate = daily.addRoutine(QStringLiteral("自检提醒-超过宽限"), 570, 620, true);
+        const int rOff = daily.addRoutine(QStringLiteral("自检提醒-已停用"), 600, 660, true);
+        daily.setRoutineEnabled(rOff, false);
+        QList<DailyRoutine> dueList = daily.takeDueRoutineReminders(tDue);
+        bool hasDue = false, hasLate = false, hasOff = false;
+        for (const DailyRoutine &r : dueList) {
+            if (r.id == rDue) hasDue = true;
+            if (r.id == rLate) hasLate = true;
+            if (r.id == rOff) hasOff = true;
+        }
+        check(hasDue && !hasLate && !hasOff, "routine reminder only within grace window and enabled");
+        dueList = daily.takeDueRoutineReminders(tDue);
+        bool secondTime = false;
+        for (const DailyRoutine &r : dueList) if (r.id == rDue) secondTime = true;
+        check(!secondTime, "routine reminder only once per day");
+        check(daily.updateRoutine(rDue, QStringLiteral("自检提醒-正点"), 610, 660, true), "update routine time");
+        const qint64 tAfterEdit = QDateTime(d0, QTime(10, 12, 0)).toMSecsSinceEpoch();
+        dueList = daily.takeDueRoutineReminders(tAfterEdit);
+        bool afterEdit = false;
+        for (const DailyRoutine &r : dueList) if (r.id == rDue) afterEdit = true;
+        check(afterEdit, "routine reminder re-arms after time change");
+        check(daily.removeRoutine(rDue) && daily.removeRoutine(rLate) && daily.removeRoutine(rOff),
+              "remove routine test data");
+        check(daily.removeRoutine(r1) && daily.removeRoutine(r2), "remove routine readback data");
+        check(indexOf(daily.routines(), r1) < 0 && indexOf(daily.routines(), rDue) < 0, "routines cleanup");
+
+        // 每日重复待办：增删改、启用停用、当天完成、次日重置、删除清理历史
+        const QString dayA = QStringLiteral("2027-01-02");
+        const QString dayB = QStringLiteral("2027-01-03");
+        const int dt1 = daily.addDailyTask(QStringLiteral("自检每日任务A"));
+        const int dt2 = daily.addDailyTask(QStringLiteral("自检每日任务B"));
+        check(dt1 > 0 && dt2 > 0, "add daily tasks");
+        check(daily.addDailyTask(QStringLiteral("   ")) == -1, "reject empty daily task title");
+        QVariantList dl = daily.dailyTasks(dayA);
+        check(indexOf(dl, dt1) >= 0 && indexOf(dl, dt2) >= 0, "daily tasks readback");
+        check(indexOf(dl, dt1) < indexOf(dl, dt2), "daily tasks sorted by sort_order");
+        check(!dl.at(indexOf(dl, dt1)).toMap().value(QStringLiteral("doneToday")).toBool(),
+              "daily task not done initially");
+        check(daily.setDailyTaskDone(dt1, dayA, true), "mark daily task done");
+        check(daily.dailyTasks(dayA).at(indexOf(daily.dailyTasks(dayA), dt1)).toMap()
+                  .value(QStringLiteral("doneToday")).toBool(), "daily task done today");
+        check(!daily.dailyTasks(dayB).at(indexOf(daily.dailyTasks(dayB), dt1)).toMap()
+                  .value(QStringLiteral("doneToday")).toBool(), "daily task resets next day");
+        check(daily.setDailyTaskDone(dt1, dayA, false) && !daily.dailyTasks(dayA).at(indexOf(daily.dailyTasks(dayA), dt1))
+                  .toMap().value(QStringLiteral("doneToday")).toBool(), "uncheck daily task today");
+        check(daily.setDailyTaskDone(dt1, dayA, true), "re-mark daily task done");
+        check(daily.updateDailyTaskTitle(dt1, QStringLiteral("自检每日任务A2"))
+                  && daily.dailyTasks(dayA).at(indexOf(daily.dailyTasks(dayA), dt1)).toMap()
+                  .value(QStringLiteral("title")).toString() == QStringLiteral("自检每日任务A2"),
+              "daily task rename");
+        check(daily.setDailyTaskEnabled(dt2, false)
+                  && !daily.dailyTasks(dayA).at(indexOf(daily.dailyTasks(dayA), dt2)).toMap()
+                  .value(QStringLiteral("enabled")).toBool(), "daily task disable");
+        check(daily.removeDailyTask(dt1), "remove daily task");
+        dl = daily.dailyTasks(dayA);
+        check(indexOf(dl, dt1) < 0, "daily task removed from list");
+        // 删除后重新添加同名任务不应继承旧的完成记录（旧 log 已清理）
+        const int dt3 = daily.addDailyTask(QStringLiteral("自检每日任务A2"));
+        check(dt3 > 0 && !daily.dailyTasks(dayA).at(indexOf(daily.dailyTasks(dayA), dt3)).toMap()
+                  .value(QStringLiteral("doneToday")).toBool(), "removed daily task log cleaned");
+        check(daily.removeDailyTask(dt2) && daily.removeDailyTask(dt3), "daily tasks cleanup");
+    }
 
     qInfo() << "SELFTEST" << (ok ? "PASS" : "FAIL");
     return ok;

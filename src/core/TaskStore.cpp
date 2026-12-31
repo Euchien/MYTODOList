@@ -49,6 +49,21 @@ bool taskLess(const TodoTask &a, const TodoTask &b,
     return a.id < b.id;
 }
 
+QVariantMap taskToVariantMap(const TodoTask &t)
+{
+    QVariantMap m;
+    m.insert(QStringLiteral("id"), t.id);
+    m.insert(QStringLiteral("title"), t.title);
+    m.insert(QStringLiteral("done"), t.done);
+    m.insert(QStringLiteral("createdAt"), t.createdAt);
+    m.insert(QStringLiteral("dueAt"), t.dueAt);
+    m.insert(QStringLiteral("remindAt"), t.remindAt);
+    m.insert(QStringLiteral("reminded"), t.reminded);
+    m.insert(QStringLiteral("sortOrder"), t.sortOrder);
+    m.insert(QStringLiteral("pinned"), t.pinned);
+    return m;
+}
+
 } // namespace
 
 TaskStore::TaskStore(const QString &databasePath, QObject *parent)
@@ -161,19 +176,28 @@ QVariantList TaskStore::tasks(const QString &sortMode, const QString &pinnedSort
         return taskLess(a, b, sortMode, pinnedSortMode);
     });
     list.reserve(all.size());
-    for (const TodoTask &t : all) {
-        QVariantMap m;
-        m.insert(QStringLiteral("id"), t.id);
-        m.insert(QStringLiteral("title"), t.title);
-        m.insert(QStringLiteral("done"), t.done);
-        m.insert(QStringLiteral("createdAt"), t.createdAt);
-        m.insert(QStringLiteral("dueAt"), t.dueAt);
-        m.insert(QStringLiteral("remindAt"), t.remindAt);
-        m.insert(QStringLiteral("reminded"), t.reminded);
-        m.insert(QStringLiteral("sortOrder"), t.sortOrder);
-        m.insert(QStringLiteral("pinned"), t.pinned);
-        list.append(m);
+    for (const TodoTask &t : all)
+        list.append(taskToVariantMap(t));
+    return list;
+}
+
+QVariantList TaskStore::tasksBetween(qint64 fromMs, qint64 toMs) const
+{
+    QVariantList list;
+    if (!m_db.isOpen())
+        return list;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT id, title, done, created_at, due_at, remind_at, reminded, sort_order, pinned "
+                             "FROM tasks WHERE due_at > 0 AND due_at >= ? AND due_at < ? "
+                             "ORDER BY due_at ASC, id ASC"));
+    q.addBindValue(fromMs);
+    q.addBindValue(toMs);
+    if (!q.exec()) {
+        qWarning() << "SELECT tasksBetween failed:" << q.lastError().text();
+        return list;
     }
+    while (q.next())
+        list.append(taskToVariantMap(taskFromQuery(q)));
     return list;
 }
 

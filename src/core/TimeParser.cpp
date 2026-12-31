@@ -479,6 +479,37 @@ qint64 parseDate(const QString &text)
     return QDateTime(d, QTime(23, 59, 59, 999)).toMSecsSinceEpoch();
 }
 
+int parseTimeOfDay(const QString &text, bool allowEndOfDay)
+{
+    const QString normalized = normalize(text);
+    if (normalized.isEmpty())
+        return -1;
+    if (allowEndOfDay && normalized == QLatin1String("24:00"))
+        return 1440;
+    const QString s = prepareText(normalized);
+    static const QRegularExpression re(QStringLiteral(
+        "^(?:(?:凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜间|夜晚)\\s*)?"
+        "(?:\\d{1,2}\\s*:\\s*\\d{2}|\\d{1,2}\\s*[点时]\\s*(?:\\d{1,2}\\s*分?)?)$"));
+    if (!re.match(s).hasMatch())
+        return -1;
+    const ParsedTime p = parseImpl(s);
+    if (p.ms <= 0)
+        return -1;
+    const QTime t = QDateTime::fromMSecsSinceEpoch(p.ms).time();
+    return t.hour() * 60 + t.minute();
+}
+
+QString formatMinutes(int minutes)
+{
+    if (minutes < 0 || minutes > 1440)
+        return QString();
+    if (minutes == 1440)
+        return QStringLiteral("24:00");
+    return QStringLiteral("%1:%2")
+        .arg(minutes / 60, 2, 10, QLatin1Char('0'))
+        .arg(minutes % 60, 2, 10, QLatin1Char('0'));
+}
+
 QString formatDue(qint64 dueAt)
 {
     if (dueAt <= 0)

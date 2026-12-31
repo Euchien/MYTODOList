@@ -21,6 +21,9 @@ qt_add_executable(appMYTODOList
     src/main.cpp
     src/api/TodoTypes.h
     src/api/TodoExtension.h
+    src/api/DailyTypes.h
+    src/core/DailyStore.h
+    src/core/DailyStore.cpp
     src/core/TimeParser.h
     src/core/TimeParser.cpp
     src/core/TaskStore.h
@@ -39,7 +42,7 @@ qt_add_executable(appMYTODOList
     src/app/PluginManager.cpp
 )
 
-foreach(qf Main.qml Theme.qml HaloText.qml ScheduleField.qml TaskRow.qml FilterTab.qml TaskEditor.qml CalendarPopup.qml SettingsDialog.qml)
+foreach(qf Main.qml Theme.qml HaloText.qml ScheduleField.qml TaskRow.qml FilterTab.qml TaskEditor.qml CalendarPopup.qml SettingsDialog.qml TodayView.qml CalendarView.qml DailyRoutineDialog.qml DailyTaskDialog.qml)
     set_source_files_properties(qml/${qf} PROPERTIES QT_RESOURCE_ALIAS ${qf})
 endforeach()
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -57,6 +60,10 @@ qt_add_qml_module(appMYTODOList
         qml/ScheduleField.qml
         qml/CalendarPopup.qml
         qml/SettingsDialog.qml
+        qml/TodayView.qml
+        qml/CalendarView.qml
+        qml/DailyRoutineDialog.qml
+        qml/DailyTaskDialog.qml
 )
 
 target_include_directories(appMYTODOList PRIVATE src)

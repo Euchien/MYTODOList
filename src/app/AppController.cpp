@@ -1,6 +1,7 @@
 #include "AppController.h"
 
 #include <QCoreApplication>
+#include <QDate>
 #include <QDateTime>
 #include <QDebug>
 #include <QFontDatabase>
@@ -9,6 +10,7 @@
 #include <QStyleHints>
 #include <QWindow>
 
+#include "core/DailyStore.h"
 #include "core/ReminderService.h"
 #include "core/TaskStore.h"
 #include "core/TimeParser.h"
@@ -47,6 +49,8 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     , m_projectDir(projectDir)
 {
     qRegisterMetaType<TodoTask>("TodoTask");
+    qRegisterMetaType<DailyRoutine>("DailyRoutine");
+    qRegisterMetaType<DailyTask>("DailyTask");
 
     m_uiFont = pickFont({"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI"});
     m_iconFont = pickFont({"Segoe Fluent Icons", "Segoe MDL2 Assets"});
@@ -58,6 +62,9 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     m_pinnedSortMode = s.value(QStringLiteral("ui/pinnedSortMode"), QStringLiteral("auto")).toString();
     if (m_pinnedSortMode != QLatin1String("manual"))
         m_pinnedSortMode = QStringLiteral("auto");
+    m_viewMode = s.value(QStringLiteral("ui/viewMode"), QStringLiteral("tasks")).toString();
+    if (m_viewMode != QLatin1String("today") && m_viewMode != QLatin1String("calendar"))
+        m_viewMode = QStringLiteral("tasks");
 
     m_themeMode = s.value(QStringLiteral("ui/theme"), QStringLiteral("system")).toString();
     if (m_themeMode != QLatin1String("light") && m_themeMode != QLatin1String("dark"))
@@ -65,8 +72,9 @@ AppController::AppController(const QString &projectDir, QObject *parent)
     m_autostartEnabled = StartupManager::isEnabled();
 
     m_store = new TaskStore(projectDir + QStringLiteral("/todo.db"), this);
+    m_daily = new DailyStore(projectDir + QStringLiteral("/todo.db"), this);
     m_window = new WindowController(settingsPath(), this);
-    m_reminders = new ReminderService(m_store, this);
+    m_reminders = new ReminderService(m_store, m_daily, this);
     m_tray = new TrayController(this);
     m_plugins = new PluginManager(this);
     m_plugins->loadFromDirectory(QCoreApplication::applicationDirPath() + QStringLiteral("/plugins"));
@@ -94,6 +102,9 @@ AppController::AppController(const QString &projectDir, QObject *parent)
                     m_plugins->notifyReminderDue(t);
                 emit reminderTriggered(id, title, dueAt, remindAt);
             });
+
+    connect(m_reminders, &ReminderService::routineReminderTriggered, this,
+            &AppController::routineReminderTriggered);
 
     connect(m_tray, &TrayController::toggleRequested, this, &AppController::toggleWindow);
     connect(m_tray, &TrayController::quitRequested, this, &AppController::quitApp);
@@ -127,6 +138,11 @@ bool AppController::trayAvailable() const { return m_tray && m_tray->isAvailable
 QVariantList AppController::tasks() const
 {
     return m_store->tasks(m_sortMode, m_pinnedSortMode);
+}
+
+QVariantList AppController::tasksBetween(qint64 fromMs, qint64 toMs) const
+{
+    return m_store->tasksBetween(fromMs, toMs);
 }
 
 int AppController::addTask(const QString &title)
@@ -294,6 +310,123 @@ void AppController::setPinnedSortMode(const QString &mode)
     emit tasksChanged();
 }
 
+void AppController::setViewMode(const QString &mode)
+{
+    QString norm = mode;
+    if (norm != QLatin1String("today") && norm != QLatin1String("calendar"))
+        norm = QStringLiteral("tasks");
+    if (norm == m_viewMode)
+        return;
+    m_viewMode = norm;
+    QSettings s(settingsPath(), QSettings::IniFormat);
+    s.setValue(QStringLiteral("ui/viewMode"), m_viewMode);
+    emit viewModeChanged();
+    qInfo() << "view mode:" << m_viewMode;
+}
+
+// --- 每日固定日程 ---
+QVariantList AppController::routines() const
+{
+    return m_daily ? m_daily->routines() : QVariantList();
+}
+
+int AppController::addRoutine(const QString &title, int startMinute, int endMinute, bool remind)
+{
+    const int id = m_daily ? m_daily->addRoutine(title, startMinute, endMinute, remind) : -1;
+    if (id > 0) {
+        emit routinesChanged();
+        emit tasksChanged();
+    }
+    return id;
+}
+
+bool AppController::updateRoutine(int id, const QString &title, int startMinute, int endMinute, bool remind)
+{
+    const bool ok = m_daily && m_daily->updateRoutine(id, title, startMinute, endMinute, remind);
+    if (ok) {
+        emit routinesChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::setRoutineEnabled(int id, bool enabled)
+{
+    const bool ok = m_daily && m_daily->setRoutineEnabled(id, enabled);
+    if (ok) {
+        emit routinesChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::removeRoutine(int id)
+{
+    const bool ok = m_daily && m_daily->removeRoutine(id);
+    if (ok) {
+        emit routinesChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+// --- 每日重复待办 ---
+QVariantList AppController::dailyTasks() const
+{
+    return m_daily ? m_daily->dailyTasks() : QVariantList();
+}
+
+int AppController::addDailyTask(const QString &title)
+{
+    const int id = m_daily ? m_daily->addDailyTask(title) : -1;
+    if (id > 0) {
+        emit dailyTasksChanged();
+        emit tasksChanged();
+    }
+    return id;
+}
+
+bool AppController::updateDailyTaskTitle(int id, const QString &title)
+{
+    const bool ok = m_daily && m_daily->updateDailyTaskTitle(id, title);
+    if (ok) {
+        emit dailyTasksChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::setDailyTaskEnabled(int id, bool enabled)
+{
+    const bool ok = m_daily && m_daily->setDailyTaskEnabled(id, enabled);
+    if (ok) {
+        emit dailyTasksChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::removeDailyTask(int id)
+{
+    const bool ok = m_daily && m_daily->removeDailyTask(id);
+    if (ok) {
+        emit dailyTasksChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
+bool AppController::setDailyTaskDone(int id, bool done)
+{
+    const QString today = QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
+    const bool ok = m_daily && m_daily->setDailyTaskDone(id, today, done);
+    if (ok) {
+        emit dailyTasksChanged();
+        emit tasksChanged();
+    }
+    return ok;
+}
+
 qint64 AppController::parseDateInput(const QString &text) const
 {
     return TimeParser::parseDate(text);
@@ -302,6 +435,16 @@ qint64 AppController::parseDateInput(const QString &text) const
 qint64 AppController::parseDateTimeInput(const QString &text) const
 {
     return TimeParser::parseDateTime(text);
+}
+
+int AppController::parseTimeInput(const QString &text) const
+{
+    return TimeParser::parseTimeOfDay(text, true);
+}
+
+QString AppController::formatMinutes(int minutes) const
+{
+    return TimeParser::formatMinutes(minutes);
 }
 
 QString AppController::formatDue(qint64 dueAt) const { return TimeParser::formatDue(dueAt); }
